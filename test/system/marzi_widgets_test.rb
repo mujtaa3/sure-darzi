@@ -93,6 +93,49 @@ class MarziWidgetsTest < ApplicationSystemTestCase
     within_widget { assert_text "runs 1" }
   end
 
+  test "a widget opens over the dashboard and in full screen without reloading" do
+    sign_in @user
+    within_widget { assert_text "runs 1" }
+    section = "section[data-section-key='#{@widget.section_key}']"
+    page.execute_script("document.querySelector('#marzi_slot_#{@widget.id} iframe').dataset.marker = 'kept'")
+
+    find(section).hover
+    find("#{section} button[aria-label='#{I18n.t("marzi.widgets.section.open")}']").click
+
+    assert_equal "fixed", page.evaluate_script("getComputedStyle(document.querySelector(\"#{section}\")).position")
+    assert_equal "false", find(section)["draggable"]
+    assert_equal "kept", find("#marzi_slot_#{@widget.id} iframe")["data-marker"]
+    assert_no_selector "#{section} button[aria-label='#{I18n.t("marzi.widgets.section.open")}']"
+    assert_no_selector "#{section} button.cursor-grab"
+
+    find("#{section} button[aria-label='#{I18n.t("marzi.widgets.section.browser_fullscreen")}']").click
+    wait_until { page.evaluate_script("document.fullscreenElement?.dataset.sectionKey") == @widget.section_key }
+    find("#{section} button[aria-label='#{I18n.t("marzi.widgets.section.browser_fullscreen")}']").click
+    wait_until { page.evaluate_script("document.fullscreenElement").nil? }
+
+    find("#{section} button[aria-label='#{I18n.t("marzi.widgets.section.close")}']").click
+
+    assert_equal "static", page.evaluate_script("getComputedStyle(document.querySelector(\"#{section}\")).position")
+    assert_equal "true", find(section)["draggable"]
+    assert_selector "#{section} button[aria-label='#{I18n.t("marzi.widgets.section.open")}']"
+    assert_selector "#marzi_slot_#{@widget.id} iframe[data-marker='kept']"
+    within_widget { assert_text "runs 1" }
+  end
+
+  test "Escape closes the overlay" do
+    sign_in @user
+    within_widget { assert_text "runs 1" }
+    section = "section[data-section-key='#{@widget.section_key}']"
+    find(section).hover
+    find("#{section} button[aria-label='#{I18n.t("marzi.widgets.section.open")}']").click
+    assert_selector "#{section} button[aria-label='#{I18n.t("marzi.widgets.section.close")}']"
+
+    page.send_keys(:escape)
+
+    assert_no_selector "#{section} button[aria-label='#{I18n.t("marzi.widgets.section.close")}']"
+    assert_equal "static", page.evaluate_script("getComputedStyle(document.querySelector(\"#{section}\")).position")
+  end
+
   private
     # marzi renders a warden frame that holds the widget's own frame.
     def within_widget(&block)

@@ -17,6 +17,9 @@ en:
         host_error: "This widget could not be loaded."
       section:
         untitled: "Untitled widget"
+        open: "Open over the dashboard"
+        browser_fullscreen: "Full screen"
+        close: "Close"
         delete: "Delete widget"
         delete_confirm_title: "Delete %{title}?"
         delete_confirm_body: "The widget, its saved settings and its place on the dashboard are removed. This cannot be undone."

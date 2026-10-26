@@ -122,7 +122,7 @@
         data-sortable-list-id="<%= section[:key] %>"
         data-section-key="<%= section[:key] %>"
         <%= "autofocus" if @just_shown_section == section[:key] %>
-        data-controller="dashboard-section<%= " cashflow-expand" if section[:key] == "cashflow_sankey" %>"
+        data-controller="dashboard-section<%= " cashflow-expand" if section[:key] == "cashflow_sankey" %><%= " marzi-fullscreen" if section[:marzi_widget] %>"
         data-dashboard-section-section-key-value="<%= section[:key] %>"
         data-dashboard-section-collapsed-value="<%= Current.user.dashboard_section_collapsed?(section[:key]) %>"
         draggable="true"

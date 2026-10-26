@@ -1,5 +1,14 @@
 <%# locals: (widget:) %>
-<div class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100">
+<div class="flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100">
+  <%= render DS::Button.new(
+    variant: "icon",
+    size: "sm",
+    icon: "maximize-2",
+    aria_label: t("marzi.widgets.section.open"),
+    title: t("marzi.widgets.section.open"),
+    aria: { expanded: "false" },
+    data: { action: "marzi-fullscreen#open", marzi_fullscreen_target: "openButton" }
+  ) %>
   <%= render DS::Menu.new(variant: "icon_sm", testid: "marzi-widget-menu") do |menu| %>
     <% menu.with_item(
       variant: "button",
@@ -16,4 +25,26 @@
       )
     ) %>
   <% end %>
+</div>
+<%# Shown only while the widget is open over the dashboard. %>
+<div hidden data-marzi-fullscreen-target="openControls">
+  <div class="flex items-center gap-1">
+    <%= render DS::Button.new(
+      variant: "icon",
+      size: "sm",
+      icon: "fullscreen",
+      aria_label: t("marzi.widgets.section.browser_fullscreen"),
+      title: t("marzi.widgets.section.browser_fullscreen"),
+      aria: { pressed: "false" },
+      data: { action: "marzi-fullscreen#toggleFullscreen", marzi_fullscreen_target: "fullscreenButton" }
+    ) %>
+    <%= render DS::Button.new(
+      variant: "icon",
+      size: "sm",
+      icon: "minimize-2",
+      aria_label: t("marzi.widgets.section.close"),
+      title: t("marzi.widgets.section.close"),
+      data: { action: "marzi-fullscreen#close", marzi_fullscreen_target: "closeButton" }
+    ) %>
+  </div>
 </div>
