@@ -16,6 +16,14 @@ class MarziHelperTest < ActionView::TestCase
     assert_equal Marzi::Capability.find("balanceSheet.get").description, spec[:description]
   end
 
+  test "the slot names every vendored library and the Geist font by asset URL" do
+    data = marzi_widget_slot_data(@widget)
+
+    assert_equal({ "chartjs" => asset_path("chart.umd.js") }, data[:marzi_widget_libraries_value])
+    assert_equal [ "chartjs" ], data[:marzi_widget_libs_value]
+    assert_equal asset_path("geist/Geist[wght].woff2"), data[:marzi_widget_font_url_value]
+  end
+
   test "the slot is permanent and its widget HTML stays an escaped attribute" do
     @widget.html = %(<script>alert("x")</script><div data-x='1'>)
 

@@ -29,8 +29,8 @@ module MarziHelper
       end
     end
 
-    # Libraries the host vendors for widgets, by name. Chart.js is added later.
+    # Libraries the host vendors for widgets, by name.
     def marzi_library_urls
-      {}
+      Marzi::Library.all.to_h { |library| [ library.name, asset_path(library.asset) ] }
     end
 end

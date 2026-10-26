@@ -136,10 +136,41 @@ class MarziWidgetsTest < ApplicationSystemTestCase
     assert_equal "static", page.evaluate_script("getComputedStyle(document.querySelector(\"#{section}\")).position")
   end
 
+  test "a widget that declares chartjs draws a chart with Sure's palette" do
+    chart = @user.marzi_widgets.create!(
+      family: @user.family, prompt: "chart", title: "A chart", libs: [ "chartjs" ],
+      status: :awaiting_approval, requested_capabilities: [ "balanceSheet.get" ],
+      html: <<~HTML
+        <canvas id="c"></canvas>
+        <p id="done"></p>
+        <script>
+          marzi.call("balanceSheet.get", {}).then(function (b) {
+            var c = new Chart(document.getElementById("c"), {
+              type: "bar",
+              data: { labels: ["Assets", "Liabilities"], datasets: [{
+                data: [Number(b.assets.amount), Number(b.liabilities.amount)],
+                backgroundColor: [sureTheme.palette[0], sureTheme.palette[1]] }] },
+              options: { animation: false }
+            });
+            document.getElementById("done").textContent = "bars " + c.data.datasets[0].data.length;
+          });
+        </script>
+      HTML
+    )
+    chart.approve!([ "balanceSheet.get" ])
+    sign_in @user
+
+    within_widget(chart) do
+      assert_text "bars 2"
+      assert_equal "function", page.evaluate_script("typeof Chart")
+      assert_operator page.evaluate_script("document.getElementById('c').width"), :>, 0
+    end
+  end
+
   private
     # marzi renders a warden frame that holds the widget's own frame.
-    def within_widget(&block)
-      warden = find("#marzi_slot_#{@widget.id} iframe")
+    def within_widget(widget = @widget, &block)
+      warden = find("#marzi_slot_#{widget.id} iframe")
       within_frame(warden) do
         within_frame(find("iframe"), &block)
       end

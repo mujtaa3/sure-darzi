@@ -47,6 +47,15 @@ class MarziWidgetTest < ActiveSupport::TestCase
     assert @widget.errors.of_kind?(:requested_capabilities, :inclusion)
   end
 
+  test "only vendored libraries can be declared" do
+    assert @widget.valid?, "chartjs is vendored"
+
+    @widget.libs = [ "chartjs", "d3" ]
+
+    assert_not @widget.valid?
+    assert @widget.errors.of_kind?(:libs, :inclusion)
+  end
+
   test "a ready widget needs html" do
     @widget.html = nil
 
