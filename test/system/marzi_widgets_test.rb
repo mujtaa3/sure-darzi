@@ -1,0 +1,110 @@
+require "application_system_test_case"
+
+# Runs a hand-written widget through marzi in the browser. It needs the marzi
+# package in the import map.
+class MarziWidgetsTest < ApplicationSystemTestCase
+  WIDGET_HTML = <<~HTML.freeze
+    <p id="value">...</p>
+    <p id="runs"></p>
+    <script>
+      marzi.call("balanceSheet.get", {}).then(function (b) {
+        document.getElementById("value").textContent = b.net_worth.formatted;
+      });
+      marzi.loadState().then(function (saved) {
+        var runs = ((saved && saved.runs) || 0) + 1;
+        document.getElementById("runs").textContent = "runs " + runs;
+        marzi.saveState({ runs: runs });
+      });
+    </script>
+  HTML
+
+  setup do
+    @user = users(:family_admin)
+    @user.marzi_widgets.destroy_all
+    @widget = @user.marzi_widgets.create!(
+      family: @user.family, prompt: "net worth", title: "Net worth now", html: WIDGET_HTML,
+      status: :awaiting_approval, requested_capabilities: [ "balanceSheet.get" ]
+    )
+    @widget.approve!([ "balanceSheet.get" ])
+    @net_worth = @user.family.balance_sheet.net_worth_money.format
+  end
+
+  test "a widget reads its granted capability and keeps its state" do
+    sign_in @user
+
+    within_widget do
+      assert_text @net_worth
+      assert_text "runs 1"
+    end
+    wait_until { @widget.reload.state == '{"runs":1}' }
+  end
+
+  test "a widget moved with the keyboard reconnects and keeps its state" do
+    sign_in @user
+    within_widget { assert_text "runs 1" }
+    record_saved_section_order
+
+    find("section[data-section-key='#{@widget.section_key}']").send_keys(:enter)
+    page.send_keys(:arrow_up)
+    page.send_keys(:enter)
+
+    assert_selector "html[data-order-saved='200']"
+    within_widget do
+      assert_text @net_worth
+      assert_text "runs 2"
+    end
+  end
+
+  test "a morph refresh keeps the live frame" do
+    sign_in @user
+    within_widget { assert_text "runs 1" }
+    page.execute_script("document.querySelector('#marzi_slot_#{@widget.id} iframe').dataset.marker = 'kept'")
+
+    page.execute_script("Turbo.visit(location.href, { action: 'replace' })")
+
+    assert_selector "#marzi_slot_#{@widget.id} iframe[data-marker='kept']"
+    within_widget { assert_text "runs 1" }
+  end
+
+  test "a theme change renders the widget in the new theme" do
+    sign_in @user
+    within_widget { assert_text "runs 1" }
+
+    other = page.evaluate_script("document.documentElement.dataset.theme") == "dark" ? "light" : "dark"
+
+    page.execute_script("document.documentElement.setAttribute('data-theme', '#{other}')")
+
+    within_widget do
+      assert_text "runs 2"
+      assert_equal other, page.evaluate_script("window.sureTheme.mode")
+    end
+  end
+
+  test "setting the same theme again does not render the widget again" do
+    sign_in @user
+    within_widget { assert_text "runs 1" }
+    frame = "#marzi_slot_#{@widget.id} iframe"
+    page.execute_script("document.querySelector('#{frame}').dataset.marker = 'kept'")
+
+    # A re-render destroys the old frame at once, before the new one loads.
+    page.execute_script("document.documentElement.setAttribute('data-theme', document.documentElement.dataset.theme)")
+
+    assert_selector "#{frame}[data-marker='kept']"
+    within_widget { assert_text "runs 1" }
+  end
+
+  private
+    # marzi renders a warden frame that holds the widget's own frame.
+    def within_widget(&block)
+      warden = find("#marzi_slot_#{@widget.id} iframe")
+      within_frame(warden) do
+        within_frame(find("iframe"), &block)
+      end
+    end
+
+    def wait_until
+      page.document.synchronize do
+        raise Capybara::ExpectationNotMet, "condition not met" unless yield
+      end
+    end
+end

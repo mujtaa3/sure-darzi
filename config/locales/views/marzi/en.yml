@@ -15,3 +15,9 @@ en:
         never_started: "This widget did not start."
         script_error: "This widget stopped with an error:"
         host_error: "This widget could not be loaded."
+      section:
+        untitled: "Untitled widget"
+        delete: "Delete widget"
+        delete_confirm_title: "Delete %{title}?"
+        delete_confirm_body: "The widget, its saved settings and its place on the dashboard are removed. This cannot be undone."
+        deleted: "Widget deleted."

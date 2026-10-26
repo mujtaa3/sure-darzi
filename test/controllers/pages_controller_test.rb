@@ -235,7 +235,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "dashboard points to Customize when every widget is hidden" do
-    PagesController::DASHBOARD_SECTION_LAYOUTS.each_key { |key| @user.update_dashboard_section_hidden(key, true) }
+    keys = PagesController::DASHBOARD_SECTION_LAYOUTS.keys + @user.marzi_widgets.ready.map(&:section_key)
+    keys.each { |key| @user.update_dashboard_section_hidden(key, true) }
 
     get root_path
 

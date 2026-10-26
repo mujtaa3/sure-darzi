@@ -1,0 +1,19 @@
+<%# locals: (widget:) %>
+<div class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100">
+  <%= render DS::Menu.new(variant: "icon_sm", testid: "marzi-widget-menu") do |menu| %>
+    <% menu.with_item(
+      variant: "button",
+      text: t("marzi.widgets.section.delete"),
+      icon: "trash-2",
+      href: marzi_widget_path(widget),
+      method: :delete,
+      destructive: true,
+      confirm: CustomConfirm.new(
+        destructive: true,
+        title: t("marzi.widgets.section.delete_confirm_title", title: widget.title),
+        body: t("marzi.widgets.section.delete_confirm_body"),
+        btn_text: t("marzi.widgets.section.delete")
+      )
+    ) %>
+  <% end %>
+</div>

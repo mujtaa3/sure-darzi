@@ -715,6 +715,17 @@ class User < ApplicationRecord
     end
   end
 
+  # Drops every preference that names a section that no longer exists.
+  def forget_dashboard_section(section_key)
+    with_locked_preferences do |prefs|
+      prefs["hidden_sections"] -= [ section_key ] if prefs["hidden_sections"].is_a?(Array)
+      prefs["section_order"] -= [ section_key ] if prefs["section_order"].is_a?(Array)
+      %w[collapsed_sections dashboard_section_layout].each do |name|
+        prefs[name].delete(section_key) if prefs[name].is_a?(Hash)
+      end
+    end
+  end
+
   # Per-widget height preset override ("compact" | "auto" | "tall"); nil = use default.
   def dashboard_section_height(section_key)
     preferences&.dig("dashboard_section_layout", section_key, "height")

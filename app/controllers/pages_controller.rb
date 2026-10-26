@@ -1,5 +1,6 @@
 class PagesController < ApplicationController
   include Periodable
+  include Marzi::DashboardSections
 
   # Per-widget dashboard layout guardrails. Deterministic defaults the masonry
   # packer reads; users may override a grow widget's height via presets.
@@ -71,7 +72,7 @@ class PagesController < ApplicationController
 
   def update_section_hidden
     section_key = params[:section_key]
-    return head :not_found unless DASHBOARD_SECTION_LAYOUTS.key?(section_key)
+    return head :not_found unless DASHBOARD_SECTION_LAYOUTS.key?(section_key) || marzi_section_key?(section_key)
 
     hidden = ActiveModel::Type::Boolean.new.cast(params[:hidden])
     # Resolved before the change: hiding the spending widget would otherwise
@@ -243,7 +244,7 @@ class PagesController < ApplicationController
             collapsible: true
           }
         }
-      }
+      }.merge(marzi_section_builders)
     end
 
     # Just enough for the hidden list, without running the widget's queries.
@@ -253,6 +254,7 @@ class PagesController < ApplicationController
     # neither does the feed.
     def hidden_dashboard_section(key)
       return nil if key == "insights_feed" && !preview_features_enabled?
+      return marzi_hidden_section(key) if marzi_section_key?(key)
 
       visible = case key
       when "investment_summary" then investment_summary_available?
@@ -334,7 +336,7 @@ class PagesController < ApplicationController
     # Resolves a section's layout guardrails, applying the user's height preset
     # override (falling back to the deterministic default) for grow widgets.
     def section_layout(key)
-      base = DASHBOARD_SECTION_LAYOUTS.fetch(key, { col_span: "single", grow: false, min_height: 0, width_toggle: false })
+      base = DASHBOARD_SECTION_LAYOUTS[key] || marzi_section_layout(key) || { col_span: "single", grow: false, min_height: 0, width_toggle: false }
       preset = Current.user.dashboard_section_height(key)
       preset = DEFAULT_HEIGHT_PRESET unless DASHBOARD_HEIGHT_PRESETS.key?(preset)
 

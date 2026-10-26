@@ -30,6 +30,8 @@ class MarziWidget < ApplicationRecord
 
   scope :ordered, -> { order(:created_at) }
 
+  after_destroy_commit :forget_dashboard_section, unless: :destroyed_by_association
+
   # The key this widget's section has in the user's dashboard preferences.
   def section_key
     "marzi_#{id}"
@@ -52,6 +54,10 @@ class MarziWidget < ApplicationRecord
   end
 
   private
+    def forget_dashboard_section
+      user.forget_dashboard_section(section_key)
+    end
+
     def state_within_limit
       return if state.nil? || state.bytesize <= STATE_LIMIT
 

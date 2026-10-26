@@ -341,7 +341,7 @@ Rails.application.routes.draw do
   # marzi widgets on the dashboard. Capabilities are read-only GETs on Api::V1
   # endpoints for the signed-in user (see Marzi::CapabilityEndpoint).
   namespace :marzi do
-    resources :widgets, only: [] do
+    resources :widgets, only: %i[destroy] do
       resource :state, only: %i[show update], controller: "widget_states"
 
       namespace :capabilities do

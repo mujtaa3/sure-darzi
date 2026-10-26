@@ -80,7 +80,7 @@
               variant: "outline",
               size: "sm",
               icon: "plus",
-              text: t(section[:title]),
+              text: dashboard_section_title(section),
               href: dashboard_section_hidden_path(section[:key]),
               method: :patch,
               params: @dashboard_view_params.merge(hidden: false),
@@ -129,7 +129,7 @@
         tabindex="0"
         role="listitem"
         aria-grabbed="false"
-        aria-label="<%= t(section[:title]) %> section. Press Enter or Space to grab for reordering, then use arrow keys to move."
+        aria-label="<%= dashboard_section_title(section) %> section. Press Enter or Space to grab for reordering, then use arrow keys to move."
         data-action="
           dragstart->sortable-list#dragStart
           dragend->sortable-list#dragEnd
@@ -151,7 +151,7 @@
               <%= icon("chevron-down", size: "sm", class: "transition-transform", data: { dashboard_section_target: "chevron" }) %>
             </button>
             <h2 class="text-base font-medium">
-              <%= t(section[:title]) %>
+              <%= dashboard_section_title(section) %>
             </h2>
           </div>
           <div class="flex items-center gap-1">
@@ -180,8 +180,11 @@
                 <%= icon("maximize-2", size: "sm", class: "!w-3.5 !h-3.5") %>
               </button>
             <% end %>
+            <% if section[:marzi_widget] %>
+              <%= render "marzi/widgets/section_actions", widget: section[:marzi_widget] %>
+            <% end %>
             <% if @customizing_dashboard %>
-              <% hide_label = t("pages.dashboard.customize.hide", title: t(section[:title])) %>
+              <% hide_label = t("pages.dashboard.customize.hide", title: dashboard_section_title(section)) %>
               <%= render DS::Button.new(
                 variant: "icon",
                 size: "sm",
