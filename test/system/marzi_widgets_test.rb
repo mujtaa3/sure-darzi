@@ -60,12 +60,28 @@ class MarziWidgetsTest < ApplicationSystemTestCase
   test "a morph refresh keeps the live frame" do
     sign_in @user
     within_widget { assert_text "runs 1" }
-    page.execute_script("document.querySelector('#marzi_slot_#{@widget.id} iframe').dataset.marker = 'kept'")
+    page.execute_script("document.querySelector('##{@widget.slot_dom_id} iframe').dataset.marker = 'kept'")
 
     page.execute_script("Turbo.visit(location.href, { action: 'replace' })")
 
-    assert_selector "#marzi_slot_#{@widget.id} iframe[data-marker='kept']"
+    assert_selector "##{@widget.slot_dom_id} iframe[data-marker='kept']"
     within_widget { assert_text "runs 1" }
+  end
+
+  # Turbo's morph never removes a permanent element, so after a change it can
+  # keep the old slot beside the new one. The new slot removes it.
+  test "a morph refresh after a change made elsewhere keeps only the new version" do
+    @widget.destroy!
+    widget = @user.marzi_widgets.create!(family: @user.family, prompt: "x", title: "Plain", html: '<p id="v">one</p>', status: :awaiting_approval)
+    widget.approve!([])
+    sign_in @user
+    within_widget(widget) { assert_text "one" }
+    approve_change_elsewhere(widget, '<p id="v">two</p>')
+
+    page.execute_script("Turbo.visit(location.href, { action: 'replace' })")
+
+    assert_selector "[id^='marzi_slot_#{widget.id}_']", count: 1
+    within_widget(widget.reload) { assert_text "two" }
   end
 
   test "a theme change renders the widget in the new theme" do
@@ -85,7 +101,7 @@ class MarziWidgetsTest < ApplicationSystemTestCase
   test "setting the same theme again does not render the widget again" do
     sign_in @user
     within_widget { assert_text "runs 1" }
-    frame = "#marzi_slot_#{@widget.id} iframe"
+    frame = "##{@widget.slot_dom_id} iframe"
     page.execute_script("document.querySelector('#{frame}').dataset.marker = 'kept'")
 
     # A re-render destroys the old frame at once, before the new one loads.
@@ -99,14 +115,14 @@ class MarziWidgetsTest < ApplicationSystemTestCase
     sign_in @user
     within_widget { assert_text "runs 1" }
     section = "section[data-section-key='#{@widget.section_key}']"
-    page.execute_script("document.querySelector('#marzi_slot_#{@widget.id} iframe').dataset.marker = 'kept'")
+    page.execute_script("document.querySelector('##{@widget.slot_dom_id} iframe').dataset.marker = 'kept'")
 
     find(section).hover
     find("#{section} button[aria-label='#{I18n.t("marzi.widgets.section.open")}']").click
 
     assert_equal "fixed", page.evaluate_script("getComputedStyle(document.querySelector(\"#{section}\")).position")
     assert_equal "false", find(section)["draggable"]
-    assert_equal "kept", find("#marzi_slot_#{@widget.id} iframe")["data-marker"]
+    assert_equal "kept", find("##{@widget.slot_dom_id} iframe")["data-marker"]
     assert_no_selector "#{section} button[aria-label='#{I18n.t("marzi.widgets.section.open")}']"
     assert_no_selector "#{section} button.cursor-grab"
 
@@ -120,7 +136,7 @@ class MarziWidgetsTest < ApplicationSystemTestCase
     assert_equal "static", page.evaluate_script("getComputedStyle(document.querySelector(\"#{section}\")).position")
     assert_equal "true", find(section)["draggable"]
     assert_selector "#{section} button[aria-label='#{I18n.t("marzi.widgets.section.open")}']"
-    assert_selector "#marzi_slot_#{@widget.id} iframe[data-marker='kept']"
+    assert_selector "##{@widget.slot_dom_id} iframe[data-marker='kept']"
     within_widget { assert_text "runs 1" }
   end
 
@@ -202,17 +218,113 @@ class MarziWidgetsTest < ApplicationSystemTestCase
     assert_text "Top merchants"
     assert_checked_field "capability_transactions"
     click_on I18n.t("marzi.widgets.approval.approve")
+    assert_current_path(/shown_section=/)
 
+    assert_selector "section h2", text: "Top merchants"
     widget = @user.marzi_widgets.find_by!(title: "Top merchants")
-    assert_selector "section[data-section-key='#{widget.section_key}'] h2", text: "Top merchants"
     expected = @user.family.transactions.count.clamp(0, 100)
     within_widget(widget) { assert_text "rows #{expected}" }
   end
 
+  test "the security log lists refused calls as checked and errors as reported by the widget" do
+    @widget.update!(html: <<~HTML)
+      <p id="s">...</p>
+      <script>
+        marzi.call("transactions.list", {}).catch(function () {
+          document.getElementById("s").textContent = "refused";
+          setTimeout(function () { throw new Error("boom after refusal"); }, 0);
+        });
+      </script>
+    HTML
+    sign_in @user
+    within_widget { assert_text "refused" }
+    slot = "##{@widget.slot_dom_id}"
+    assert_selector "#{slot} [data-marzi-widget-target='fault']", text: "boom after refusal"
+    assert_no_selector "#{slot} [data-marzi-widget-target='fault'] a", text: I18n.t("marzi.widgets.slot.repair")
+
+    open_widget_menu(@widget)
+    click_on I18n.t("marzi.widgets.section.security_log")
+
+    within "#{slot} [data-marzi-widget-target='log']" do
+      assert_text "#{I18n.t("marzi.widgets.log.host")} · #{I18n.t("marzi.widgets.log.refused")} transactions.list"
+      assert_text "#{I18n.t("marzi.widgets.log.widget")} · #{I18n.t("marzi.widgets.slot.script_error")}"
+      assert_text "boom after refusal"
+      assert_text I18n.t("marzi.widgets.log.risks.numbers")
+    end
+  end
+
+  test "a script error offers a repair, which is sent only after the user reads it" do
+    stub_generation(reply_html: '<p id="v">fixed</p>')
+    @widget.update!(html: '<p id="v">broken</p><script>null.boom;</script>')
+    sign_in @user
+    slot = "##{@widget.slot_dom_id}"
+
+    within("#{slot} [data-marzi-widget-target='fault']") { click_on I18n.t("marzi.widgets.slot.repair") }
+    assert_selector "pre", text: "Message:"
+    assert_no_enqueued_jobs
+    click_on I18n.t("marzi.widget_changes.repair.submit")
+    assert_text I18n.t("marzi.changes.status.generating")
+
+    perform_enqueued_jobs
+    click_on I18n.t("marzi.changes.approve.submit")
+    assert_current_path root_path(shown_section: @widget.section_key)
+
+    within_widget(@widget.reload) { assert_text "fixed" }
+    assert_no_selector "##{@widget.slot_dom_id} [data-marzi-widget-target='fault']", visible: true
+  end
+
+  test "a widget is changed through approval, and undo brings the old version back" do
+    stub_generation(reply_html: '<p id="v">version two</p><script>marzi.loadState().then(function (s) { document.getElementById("v").textContent += " state " + (s && s.runs); });</script>')
+    sign_in @user
+    within_widget { assert_text "runs 1" }
+
+    open_widget_menu(@widget)
+    click_on I18n.t("marzi.widgets.section.refine")
+    fill_in "request", with: "Say version two"
+    click_on I18n.t("marzi.widget_changes.new.submit")
+    within_widget { assert_text @net_worth } # the old version keeps running
+    perform_enqueued_jobs
+    click_on I18n.t("marzi.changes.approve.submit")
+    assert_current_path root_path(shown_section: @widget.section_key)
+
+    within_widget(@widget.reload) { assert_text "version two state 1" }
+
+    open_widget_menu(@widget)
+    click_on I18n.t("marzi.widgets.section.undo")
+    assert_text I18n.t("marzi.widgets.undo.done", title: @widget.title)
+
+    within_widget(@widget.reload) { assert_text @net_worth }
+  end
+
   private
+    def stub_generation(reply_html:)
+      Marzi::Generator.stubs(:available?).returns(true)
+      Marzi::Prompt.stubs(:dir).returns(Rails.root.join("test/fixtures/files/marzi_prompts"))
+      User.any_instance.stubs(:ai_enabled?).returns(true)
+      reply = "<title>Net worth now</title><capabilities>balanceSheet.get</capabilities><libs></libs><widget>#{reply_html}</widget>"
+      Marzi::Generator.any_instance.stubs(:complete).returns(
+        Marzi::Generator::Result.new(text: reply, stop_reason: "end_turn", served_model: "claude-opus-5-5", fallback_used: false, usage: {})
+      )
+    end
+
+    # As if the user approved a new version in another tab.
+    def approve_change_elsewhere(widget, html)
+      widget.request_change!(kind: "refine", request: "elsewhere")
+      reply = Marzi::Reply.parse("<title>#{widget.title}</title><capabilities>#{widget.requested_capabilities.join(",")}</capabilities><libs></libs><widget>#{html}</widget>")
+      result = Marzi::Generator::Result.new(text: "", stop_reason: "end_turn", served_model: "claude-opus-5-5", fallback_used: false, usage: {})
+      widget.reload.generate!(generator: stub(write: [ reply, result ]))
+      widget.approve_change!(widget.requested_capabilities)
+    end
+
+    def open_widget_menu(widget)
+      section = find("section[data-section-key='#{widget.section_key}']")
+      section.hover
+      section.find("[data-testid='marzi-widget-menu'] button[aria-haspopup='menu']").click
+    end
+
     # marzi renders a warden frame that holds the widget's own frame.
     def within_widget(widget = @widget, &block)
-      warden = find("#marzi_slot_#{widget.id} iframe")
+      warden = find("##{widget.slot_dom_id} iframe")
       within_frame(warden) do
         within_frame(find("iframe"), &block)
       end

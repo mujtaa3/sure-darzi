@@ -1,6 +1,8 @@
 class Marzi::WidgetsController < ApplicationController
+  include Marzi::DashboardRedirect
+
   before_action :require_generation, only: %i[new create retry]
-  before_action :set_widget, only: %i[show approve retry destroy]
+  before_action :set_widget, only: %i[show approve retry undo destroy]
 
   def new
     @widget = Current.user.marzi_widgets.new
@@ -24,7 +26,7 @@ class Marzi::WidgetsController < ApplicationController
     return head :conflict unless @widget.awaiting_approval?
 
     @widget.approve!(Array(params[:capabilities]))
-    redirect_to root_path, status: :see_other, notice: t("marzi.widgets.approve.added", title: @widget.title)
+    redirect_to dashboard_with(@widget), status: :see_other, notice: t("marzi.widgets.approve.added", title: @widget.title)
   end
 
   def retry
@@ -32,6 +34,13 @@ class Marzi::WidgetsController < ApplicationController
 
     @widget.generate_later
     redirect_to marzi_widget_path(@widget)
+  end
+
+  def undo
+    @widget.undo!
+    redirect_to dashboard_with(@widget), status: :see_other, notice: t("marzi.widgets.undo.done", title: @widget.title)
+  rescue ActiveRecord::RecordNotSaved
+    head :conflict
   end
 
   def destroy

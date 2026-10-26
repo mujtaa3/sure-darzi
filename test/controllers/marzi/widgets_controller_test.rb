@@ -75,7 +75,7 @@ class Marzi::WidgetsControllerTest < ActionDispatch::IntegrationTest
 
     patch approve_marzi_widget_path(widget), params: { capabilities: [ "transactions.list", "balanceSheet.get" ] }
 
-    assert_redirected_to root_path
+    assert_redirected_to root_path(shown_section: widget.section_key)
     assert widget.reload.ready?
     assert_equal [ "transactions.list" ], widget.granted_capabilities
   end

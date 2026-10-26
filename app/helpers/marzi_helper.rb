@@ -1,4 +1,8 @@
 module MarziHelper
+  def marzi_generation_available?
+    Current.user&.ai_enabled? == true && Marzi::Generator.available?
+  end
+
   # The data attributes that marzi_widget_controller.js needs to run one approved
   # widget. Only granted capabilities are listed: the browser registers nothing
   # else, and the server checks each call again.
@@ -13,12 +17,18 @@ module MarziHelper
       marzi_widget_capabilities_value: marzi_capability_specs(widget),
       marzi_widget_state_url_value: marzi_widget_state_path(widget),
       marzi_widget_font_url_value: asset_path("geist/Geist[wght].woff2"),
+      marzi_widget_repair_url_value: (repair_marzi_widget_change_path(widget) if marzi_generation_available?),
       marzi_widget_messages_value: {
         never_started: t("marzi.widgets.slot.never_started"),
         script_error: t("marzi.widgets.slot.script_error"),
-        host_error: t("marzi.widgets.slot.host_error")
+        host_error: t("marzi.widgets.slot.host_error"),
+        repair: t("marzi.widgets.slot.repair"),
+        log_host: t("marzi.widgets.log.host"),
+        log_widget: t("marzi.widgets.log.widget"),
+        log_refused: t("marzi.widgets.log.refused"),
+        log_server_refused: t("marzi.widgets.log.server_refused")
       }
-    }
+    }.compact
   end
 
   private

@@ -1,0 +1,32 @@
+<%# locals: (widget:, change:) %>
+<% generating = change["status"] == "generating" %>
+<%= turbo_frame_tag "marzi_widget_change_status", data: (generating ? { controller: "polling", polling_url_value: marzi_widget_change_path(widget), polling_interval_value: 3000 } : {}) do %>
+  <div class="space-y-4">
+    <div class="bg-container-inset rounded-lg p-3 space-y-1">
+      <p class="text-xs text-secondary"><%= t("marzi.changes.status.#{change["kind"]}_label") %></p>
+      <p class="text-sm text-primary whitespace-pre-line"><%= change["kind"] == "repair" ? change["fault"] : change["request"] %></p>
+    </div>
+
+    <% if generating %>
+      <div class="flex items-start gap-3" role="status">
+        <%= icon("loader-circle", class: "shrink-0 text-secondary animate-spin") %>
+        <div class="space-y-1">
+          <p class="text-sm font-medium text-primary"><%= t("marzi.changes.status.generating") %></p>
+          <p class="text-sm text-secondary"><%= t("marzi.changes.status.generating_note") %></p>
+        </div>
+      </div>
+    <% elsif change["status"] == "failed" %>
+      <%= render DS::Alert.new(title: t("marzi.widgets.status.failed"), message: change["error"], variant: :error) %>
+      <div class="flex justify-end">
+        <%= render DS::Button.new(text: t("marzi.widgets.status.discard"), variant: :ghost, href: marzi_widget_change_path(widget), method: :delete, data: { turbo_frame: "_top" }) %>
+      </div>
+    <% else %>
+      <%= render "marzi/widgets/approval",
+            url: approve_marzi_widget_change_path(widget), title: change["title"],
+            capabilities: Array(change["capabilities"]), libs: Array(change["libs"]), html: change["html"].to_s,
+            served_model: change["served_model"], fallback_used: change["fallback_used"],
+            discard_url: marzi_widget_change_path(widget), submit_text: t("marzi.changes.approve.submit"),
+            granted: widget.granted_capabilities %>
+    <% end %>
+  </div>
+<% end %>

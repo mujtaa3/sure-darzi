@@ -9,17 +9,13 @@ module Marzi::DashboardSections
 
   included do
     before_action :set_marzi_pending_widgets, only: :dashboard
-    helper_method :marzi_generation_available?
   end
 
   private
-    # Widgets on their way to the dashboard, so a closed dialog can be reopened.
+    # Widgets on their way to the dashboard, and live ones with a change on its
+    # way, so a closed dialog can be reopened.
     def set_marzi_pending_widgets
-      @marzi_pending_widgets = Current.user.marzi_widgets.where.not(status: :ready).ordered.to_a
-    end
-
-    def marzi_generation_available?
-      Current.user.ai_enabled? && Marzi::Generator.available?
+      @marzi_pending_widgets = Current.user.marzi_widgets.ordered.to_a.select { |w| !w.ready? || w.pending_change }
     end
 
     def marzi_section_builders

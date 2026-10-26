@@ -36,7 +36,10 @@ const CHART_TOKENS = [
   "--color-indigo-500",
 ];
 const SCALAR_TYPES = ["string", "number", "boolean"];
-const AUDIT_LIMIT = 100;
+const LOG_LIMIT = 100;
+// A script error this soon after a refused call is likely the refusal's
+// result, not a bug in the widget's code, so no repair is offered for it.
+const REFUSAL_GRACE_MS = 5000;
 
 // Library and font downloads, shared by all widgets on the page.
 const downloads = new Map();
@@ -133,7 +136,7 @@ function csrfToken() {
 }
 
 export default class extends Controller {
-  static targets = ["frame", "fault"];
+  static targets = ["frame", "fault", "log", "logList", "logEmpty"];
   static values = {
     id: String,
     title: String,
@@ -143,20 +146,32 @@ export default class extends Controller {
     capabilities: { type: Object, default: {} },
     stateUrl: String,
     fontUrl: String,
+    repairUrl: String,
     messages: { type: Object, default: {} },
   };
 
   initialize() {
     this.generation = 0;
     this.widget = null;
-    this.audit = [];
+    this.log = [];
+    this.lastRefusalAt = 0;
   }
 
   connect() {
+    this.removeStaleSlots();
     this.observeTheme();
     // A drag moves the section, so Stimulus disconnects and reconnects it at
     // once. The widget is still live then; marzi reconnects the moved frame.
     if (!this.widget) this.start();
+  }
+
+  // After a change or an undo, a morph refresh adds the new version's slot but
+  // never removes the old one, because it is permanent. The new slot does.
+  removeStaleSlots() {
+    const prefix = `marzi_slot_${this.idValue}_`;
+    for (const slot of document.querySelectorAll(`[id^="${prefix}"]`)) {
+      if (slot !== this.element) slot.remove();
+    }
   }
 
   disconnect() {
@@ -265,7 +280,13 @@ export default class extends Controller {
       credentials: "same-origin",
       headers: { Accept: "application/json" },
     });
-    if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
+    if (!response.ok) {
+      this.addLog(
+        "host",
+        `${this.messagesValue.log_server_refused} ${name} (HTTP ${response.status})`,
+      );
+      throw new Error(`${name}: HTTP ${response.status}`);
+    }
     return response.json();
   }
 
@@ -316,30 +337,86 @@ export default class extends Controller {
     frame.setAttribute("data-turbo-temporary", "");
   }
 
+  // The runtime's switchboard decides in this page, so its refusals are
+  // checked by the host. Dispatched calls are not listed.
   record(event) {
-    const entry = { ...event, at: Date.now() };
-    this.audit.push(entry);
-    if (this.audit.length > AUDIT_LIMIT) this.audit.shift();
-    this.dispatch("audit", { detail: entry });
+    this.dispatch("audit", { detail: { ...event, at: Date.now() } });
+    if (event.decision !== "refused") return;
+    this.lastRefusalAt = Date.now();
+    this.addLog(
+      "host",
+      `${this.messagesValue.log_refused} ${event.method}: ${event.reason}`,
+    );
   }
 
-  // Fault text comes from the widget: it is shown as text, never as HTML.
+  // A script error's text comes from the widget: it is shown as text, never
+  // as HTML, and labelled as the widget's own report.
   showFault(fault) {
-    const entry = { ...fault, at: Date.now() };
-    this.dispatch("fault", { detail: entry });
+    this.dispatch("fault", { detail: { ...fault, at: Date.now() } });
     if (fault.kind === "never-started") {
+      this.addLog("host", this.messagesValue.never_started);
       this.showMessage(this.messagesValue.never_started);
-    } else {
-      const where = fault.line ? ` (line ${fault.line})` : "";
-      this.showMessage(
-        `${this.messagesValue.script_error} ${fault.message}${where}`,
-      );
+      return;
     }
+    const where = fault.line ? ` (line ${fault.line})` : "";
+    const text = `${this.messagesValue.script_error} ${fault.message}${where}`;
+    this.addLog("widget", text);
+    const afterRefusal = Date.now() - this.lastRefusalAt < REFUSAL_GRACE_MS;
+    this.showMessage(text, afterRefusal ? null : this.repairLink(fault));
   }
 
-  showMessage(text) {
-    this.faultTarget.textContent = text || "";
+  repairLink(fault) {
+    if (!this.hasRepairUrlValue || !this.repairUrlValue) return null;
+    const query = new URLSearchParams();
+    for (const key of ["name", "message", "line", "column"]) {
+      if (fault[key] !== undefined) query.append(`fault[${key}]`, fault[key]);
+    }
+    const link = document.createElement("a");
+    link.href = `${this.repairUrlValue}?${query}`;
+    link.dataset.turboFrame = "modal";
+    link.className = "ml-2 underline text-primary";
+    link.textContent = this.messagesValue.repair;
+    return link;
+  }
+
+  showMessage(text, action = null) {
+    this.faultTarget.replaceChildren();
+    if (text) this.faultTarget.append(document.createTextNode(text));
+    if (action) this.faultTarget.append(action);
     this.faultTarget.classList.toggle("hidden", !text);
+  }
+
+  addLog(source, text) {
+    this.log.push({ source, text, at: new Date() });
+    if (this.log.length > LOG_LIMIT) this.log.shift();
+    if (this.hasLogTarget && !this.logTarget.hidden) this.renderLog();
+  }
+
+  toggleLog() {
+    if (!this.hasLogTarget) return;
+    this.logTarget.hidden = !this.logTarget.hidden;
+    if (!this.logTarget.hidden) this.renderLog();
+  }
+
+  renderLog() {
+    this.logEmptyTarget.hidden = this.log.length > 0;
+    const items = this.log
+      .slice()
+      .reverse()
+      .map((entry) => {
+        const item = document.createElement("li");
+        const label = document.createElement("span");
+        label.className =
+          entry.source === "host" ? "text-secondary" : "text-warning";
+        label.textContent = `${entry.at.toLocaleTimeString()} · ${
+          entry.source === "host"
+            ? this.messagesValue.log_host
+            : this.messagesValue.log_widget
+        } · `;
+        item.append(label, document.createTextNode(entry.text));
+        return item;
+      });
+    this.logListTarget.replaceChildren(...items);
   }
 
   clearFault() {

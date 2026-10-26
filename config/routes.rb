@@ -345,9 +345,14 @@ Rails.application.routes.draw do
       member do
         patch :approve
         post :retry
+        patch :undo
       end
 
       resource :state, only: %i[show update], controller: "widget_states"
+      resource :change, only: %i[new create show destroy], controller: "widget_changes" do
+        get :repair
+        patch :approve
+      end
 
       namespace :capabilities do
         get :transactions, to: "transactions#index"

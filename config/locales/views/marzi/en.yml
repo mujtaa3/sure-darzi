@@ -56,8 +56,25 @@ en:
         written_by: "Written by %{model}."
         fallback_note: "Claude Opus 5.5 declined part of the request, so another Claude model finished it."
         approve: "Add to dashboard"
+        new_read: "New"
       approve:
         added: "%{title} is on your dashboard."
+      undo:
+        done: "%{title} is back to its previous version."
+      log:
+        title: "Security log"
+        close: "Close the security log"
+        empty: "No refused calls or errors since this page opened."
+        host: "checked by this app"
+        widget: "reported by the widget"
+        refused: "Refused"
+        server_refused: "The server refused"
+        risks_title: "What the sandbox does not stop"
+        risks:
+          webrtc: "A widget can open a peer-to-peer connection to a server it chooses: browsers ignore the setting that should block it. Widgets that name the WebRTC API are refused, but code can build the name while it runs."
+          hints: "DNS prefetch and preconnect hints can reach the network."
+          resources: "A widget can use a lot of CPU or memory and slow the page."
+          numbers: "Nothing checks that a widget's numbers are correct."
       pending:
         title: "Widgets in progress"
         review: "Review"
@@ -65,13 +82,21 @@ en:
           generating: "Claude is writing it"
           awaiting_approval: "Waiting for your approval"
           failed: "Could not be written"
+        change:
+          refine: "A new version of %{title}"
+          repair: "A repair of %{title}"
       slot:
         never_started: "This widget did not start."
         script_error: "This widget stopped with an error:"
         host_error: "This widget could not be loaded."
+        repair: "Repair…"
       section:
         untitled: "Untitled widget"
         open: "Open over the dashboard"
+        refine: "Change…"
+        review_change: "Review the new version"
+        undo: "Undo the last change"
+        security_log: "Security log"
         browser_fullscreen: "Full screen"
         close: "Close"
         delete: "Delete widget"
@@ -101,3 +126,30 @@ en:
       incomplete: "The reply ended before it was complete. Try again."
       api_error: "The request to Claude failed (%{reason}). Try again later."
       unexpected: "Something went wrong while the widget was written. Try again."
+    widget_changes:
+      new:
+        title: "Change %{title}"
+        subtitle: "Say what should be different. Claude writes a new version, and you approve it before it replaces this one."
+        request_label: "What should change?"
+        request_placeholder: "For example: show the last 6 months instead of 12"
+        privacy_note: "Your request, the widget's code and a description of the data this app offers are sent to Anthropic. Your financial data is not."
+        submit: "Write new version"
+      repair:
+        title: "Repair %{title}"
+        subtitle: "Claude reads the widget's code and this error and writes a fixed version for you to approve."
+        error_label: "The error"
+        privacy_note: "The widget's code and this error text are sent to Anthropic. Error text can contain data the widget received, such as a name or an amount. Read it before you send it."
+        submit: "Send and repair"
+      show:
+        title:
+          refine: "New version of %{title}"
+          repair: "Repair of %{title}"
+    changes:
+      status:
+        refine_label: "Your change"
+        repair_label: "The error"
+        generating: "Claude is writing the new version."
+        generating_note: "The current version keeps running. You can close this dialog and come back from the widget's menu."
+      approve:
+        submit: "Use the new version"
+        applied: "%{title} now runs the new version."

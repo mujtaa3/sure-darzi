@@ -1,0 +1,7 @@
+<%= render DS::Dialog.new do |dialog| %>
+  <% dialog.with_header(title: t(".title.#{@change["kind"]}", title: @widget.title)) %>
+
+  <% dialog.with_body do %>
+    <%= render "marzi/widget_changes/status", widget: @widget, change: @change %>
+  <% end %>
+<% end %>

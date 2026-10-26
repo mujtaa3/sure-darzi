@@ -1,8 +1,25 @@
 <%# locals: (widget:) %>
 <%# Permanent, so Turbo's morph refresh after a sync keeps the live frame. %>
-<%= tag.div id: "marzi_slot_#{widget.id}",
+<%= tag.div id: widget.slot_dom_id,
             class: "privacy-sensitive relative h-full w-full",
             data: marzi_widget_slot_data(widget).merge(turbo_permanent: true) do %>
   <div class="h-full w-full" data-marzi-widget-target="frame"></div>
-  <p class="hidden absolute inset-x-0 bottom-0 m-0 bg-container p-3 text-sm text-destructive" role="alert" data-marzi-widget-target="fault"></p>
+  <div class="hidden absolute inset-x-0 bottom-0 bg-container p-3 text-sm text-destructive" role="alert" data-marzi-widget-target="fault"></div>
+  <%# Filled from marzi's audit and faults on this page. Entries are text only. %>
+  <div hidden class="absolute inset-0 z-10 overflow-auto bg-container p-3 text-sm space-y-3" data-marzi-widget-target="log">
+    <div class="flex items-center justify-between gap-2">
+      <p class="font-medium text-primary"><%= t("marzi.widgets.log.title") %></p>
+      <%= render DS::Button.new(variant: "icon", size: "sm", icon: "x", aria_label: t("marzi.widgets.log.close"), title: t("marzi.widgets.log.close"), data: { action: "marzi-widget#toggleLog" }) %>
+    </div>
+    <p class="text-xs text-secondary" data-marzi-widget-target="logEmpty"><%= t("marzi.widgets.log.empty") %></p>
+    <ul class="space-y-1 text-xs" data-marzi-widget-target="logList"></ul>
+    <div class="space-y-1">
+      <p class="text-xs font-medium text-secondary"><%= t("marzi.widgets.log.risks_title") %></p>
+      <ul class="list-disc pl-4 text-xs text-secondary space-y-1">
+        <% t("marzi.widgets.log.risks").each_value do |risk| %>
+          <li><%= risk %></li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
 <% end %>

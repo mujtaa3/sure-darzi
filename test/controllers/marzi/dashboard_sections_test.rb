@@ -13,7 +13,7 @@ class Marzi::DashboardSectionsTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_select "section[data-section-key='#{@key}']" do
       assert_select "h2", text: @widget.title
-      assert_select "#marzi_slot_#{@widget.id}[data-controller='marzi-widget'][data-turbo-permanent]"
+      assert_select "##{@widget.slot_dom_id}[data-controller='marzi-widget'][data-turbo-permanent]"
       assert_select "[data-testid='marzi-widget-menu']"
     end
   end

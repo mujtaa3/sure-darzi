@@ -1,0 +1,23 @@
+<%= render DS::Dialog.new do |dialog| %>
+  <% dialog.with_header(title: t(".title", title: @widget.title), subtitle: t(".subtitle")) %>
+
+  <% dialog.with_body do %>
+    <%= form_with url: marzi_widget_change_path(@widget), method: :post, class: "space-y-4" do %>
+      <%= hidden_field_tag :kind, "repair" %>
+      <%= hidden_field_tag "fault[name]", @fault.name %>
+      <%= hidden_field_tag "fault[message]", @fault.message %>
+      <%= hidden_field_tag "fault[line]", @fault.line %>
+      <%= hidden_field_tag "fault[column]", @fault.column %>
+
+      <div class="space-y-1">
+        <p class="text-sm font-medium text-primary"><%= t(".error_label") %></p>
+        <pre class="rounded-lg bg-container-inset p-3 text-xs font-mono text-primary whitespace-pre-wrap"><%= @fault.to_prompt %></pre>
+      </div>
+      <%= render DS::Alert.new(message: t(".privacy_note"), variant: :warning) %>
+      <div class="flex justify-end gap-2">
+        <%= render DS::Button.new(text: t("marzi.widgets.new.cancel"), type: :button, variant: :ghost, data: { action: "DS--dialog#close" }) %>
+        <%= render DS::Button.new(text: t(".submit"), icon: "wrench", type: "submit") %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

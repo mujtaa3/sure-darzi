@@ -3,12 +3,15 @@
   <h2 class="text-base font-medium text-primary"><%= t("marzi.widgets.pending.title") %></h2>
   <ul class="divide-y divide-primary">
     <% widgets.each do |widget| %>
+      <% change = widget.pending_change if widget.ready? %>
       <li class="flex items-center justify-between gap-3 py-2">
         <div class="min-w-0">
-          <p class="text-sm text-primary truncate"><%= widget.title.presence || widget.prompt %></p>
-          <p class="text-xs text-secondary"><%= t("marzi.widgets.pending.status.#{widget.status}") %></p>
+          <p class="text-sm text-primary truncate">
+            <%= change ? t("marzi.widgets.pending.change.#{change["kind"]}", title: widget.title) : (widget.title.presence || widget.prompt) %>
+          </p>
+          <p class="text-xs text-secondary"><%= t("marzi.widgets.pending.status.#{change ? change["status"] : widget.status}") %></p>
         </div>
-        <%= render DS::Link.new(variant: "outline", size: "sm", text: t("marzi.widgets.pending.review"), href: marzi_widget_path(widget), frame: :modal) %>
+        <%= render DS::Link.new(variant: "outline", size: "sm", text: t("marzi.widgets.pending.review"), href: change ? marzi_widget_change_path(widget) : marzi_widget_path(widget), frame: :modal) %>
       </li>
     <% end %>
   </ul>

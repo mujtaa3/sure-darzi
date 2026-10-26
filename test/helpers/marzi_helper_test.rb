@@ -28,7 +28,7 @@ class MarziHelperTest < ActionView::TestCase
     @widget.html = %(<script>alert("x")</script><div data-x='1'>)
 
     html = render(partial: "marzi/widgets/slot", locals: { widget: @widget })
-    slot = Nokogiri::HTML5.fragment(html).at_css("#marzi_slot_#{@widget.id}")
+    slot = Nokogiri::HTML5.fragment(html).at_css("##{@widget.slot_dom_id}")
 
     assert_equal "true", slot["data-turbo-permanent"]
     assert_equal @widget.html, slot["data-marzi-widget-html-value"]

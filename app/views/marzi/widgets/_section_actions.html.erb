@@ -10,6 +10,16 @@
     data: { action: "marzi-fullscreen#open", marzi_fullscreen_target: "openButton" }
   ) %>
   <%= render DS::Menu.new(variant: "icon_sm", testid: "marzi-widget-menu") do |menu| %>
+    <% if widget.pending_change %>
+      <% menu.with_item(variant: "link", text: t("marzi.widgets.section.review_change"), icon: "eye", href: marzi_widget_change_path(widget), frame: :modal) %>
+    <% elsif marzi_generation_available? %>
+      <% menu.with_item(variant: "link", text: t("marzi.widgets.section.refine"), icon: "sparkles", href: new_marzi_widget_change_path(widget), frame: :modal) %>
+    <% end %>
+    <% if widget.previous.present? %>
+      <% menu.with_item(variant: "button", text: t("marzi.widgets.section.undo"), icon: "undo-2", href: undo_marzi_widget_path(widget), method: :patch) %>
+    <% end %>
+    <% menu.with_item(variant: "link", text: t("marzi.widgets.section.security_log"), icon: "shield", href: "#", data: { action: "marzi-log#toggle:prevent" }) %>
+    <% menu.with_item(variant: "divider") %>
     <% menu.with_item(
       variant: "button",
       text: t("marzi.widgets.section.delete"),

@@ -23,7 +23,11 @@
         <%= render DS::Button.new(text: t("marzi.widgets.status.retry"), icon: "refresh-cw", href: retry_marzi_widget_path(widget), method: :post) %>
       </div>
     <% elsif widget.awaiting_approval? %>
-      <%= render "marzi/widgets/approval", widget: widget %>
+      <%= render "marzi/widgets/approval",
+            url: approve_marzi_widget_path(widget), title: widget.title,
+            capabilities: widget.requested_capabilities, libs: widget.libs, html: widget.html,
+            served_model: widget.served_model, fallback_used: widget.fallback_used?,
+            discard_url: marzi_widget_path(widget), submit_text: t("marzi.widgets.approval.approve") %>
     <% else %>
       <p class="text-sm text-secondary"><%= t("marzi.widgets.status.ready") %></p>
     <% end %>
