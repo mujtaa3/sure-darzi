@@ -342,6 +342,8 @@ Rails.application.routes.draw do
   # endpoints for the signed-in user (see Marzi::CapabilityEndpoint).
   namespace :marzi do
     resources :widgets, only: [] do
+      resource :state, only: %i[show update], controller: "widget_states"
+
       namespace :capabilities do
         get :transactions, to: "transactions#index"
         get :accounts, to: "accounts#index"

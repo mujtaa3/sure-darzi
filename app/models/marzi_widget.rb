@@ -40,6 +40,11 @@ class MarziWidget < ApplicationRecord
     ready? && granted_capabilities.include?(name.to_s)
   end
 
+  # The registry entries for this widget's grants, in grant order.
+  def granted_capability_definitions
+    granted_capabilities.filter_map { |name| Marzi::Capability.find(name) }
+  end
+
   # The user's answer to the approval step. Only names the widget asked for can be
   # granted; anything else is dropped, never added.
   def approve!(names)

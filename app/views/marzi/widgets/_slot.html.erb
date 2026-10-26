@@ -1,0 +1,8 @@
+<%# locals: (widget:) %>
+<%# Permanent, so Turbo's morph refresh after a sync keeps the live frame. %>
+<%= tag.div id: "marzi_slot_#{widget.id}",
+            class: "privacy-sensitive relative h-full w-full",
+            data: marzi_widget_slot_data(widget).merge(turbo_permanent: true) do %>
+  <div class="h-full w-full" data-marzi-widget-target="frame"></div>
+  <p class="hidden absolute inset-x-0 bottom-0 m-0 bg-container p-3 text-sm text-destructive" role="alert" data-marzi-widget-target="fault"></p>
+<% end %>

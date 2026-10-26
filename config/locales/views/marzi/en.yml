@@ -10,3 +10,8 @@ en:
       recurring_transactions: "Recurring transactions: name, amount, frequency, status and next expected date."
       cash_flow: "Income and spending totals for a month or a date range, by category or merchant."
       balance_sheet: "Your household's net worth, total assets and total liabilities."
+    widgets:
+      slot:
+        never_started: "This widget did not start."
+        script_error: "This widget stopped with an error:"
+        host_error: "This widget could not be loaded."
