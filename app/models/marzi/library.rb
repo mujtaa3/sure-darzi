@@ -5,11 +5,11 @@
 #
 # `theme` is not listed here: the host gives it to every widget.
 module Marzi
-  class Library < Data.define(:name, :asset, :global, :version, :license)
+  class Library < Data.define(:name, :label, :asset, :global, :version, :license)
     ALL = [
       # vendor/javascript/chart.umd.js is npm chart.js@4.5.1 dist/chart.umd.js, unchanged
       # (sha256 ecc3cd1eeb8c34d2178e3f59fd63ec5a3d84358c11730af0b9958dc886d7652a).
-      new(name: "chartjs", asset: "chart.umd.js", global: "Chart", version: "4.5.1", license: "MIT")
+      new(name: "chartjs", label: "Chart.js", asset: "chart.umd.js", global: "Chart", version: "4.5.1", license: "MIT")
     ].index_by(&:name).freeze
 
     class << self

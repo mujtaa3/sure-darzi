@@ -1,0 +1,40 @@
+<%= render DS::Dialog.new do |dialog| %>
+  <% dialog.with_header(title: t(".title"), subtitle: t(".subtitle")) %>
+
+  <% dialog.with_body do %>
+    <%= styled_form_with model: @widget, url: marzi_widgets_path, class: "space-y-4", data: { controller: "marzi-examples" } do |form| %>
+      <% if @widget.errors.any? %>
+        <%= render DS::Alert.new(message: @widget.errors.full_messages.to_sentence, variant: :error) %>
+      <% end %>
+
+      <%= form.text_area :prompt,
+            label: t(".prompt_label"),
+            placeholder: t(".prompt_placeholder"),
+            rows: 4,
+            required: true,
+            maxlength: MarziWidget::PROMPT_LIMIT,
+            data: { marzi_examples_target: "input" } %>
+
+      <div class="space-y-2">
+        <p class="text-sm text-secondary"><%= t(".examples_label") %></p>
+        <div class="flex flex-wrap gap-2">
+          <% t(".examples").each_value do |example| %>
+            <%= render DS::Button.new(
+              variant: "outline",
+              size: "sm",
+              text: example[:label],
+              data: { action: "marzi-examples#fill", marzi_examples_request_param: example[:request] }
+            ) %>
+          <% end %>
+        </div>
+      </div>
+
+      <p class="text-xs text-secondary"><%= t(".privacy_note") %></p>
+
+      <div class="flex justify-end gap-2">
+        <%= render DS::Button.new(text: t(".cancel"), type: :button, variant: :ghost, data: { action: "DS--dialog#close" }) %>
+        <%= render DS::Button.new(text: t(".submit"), icon: "sparkles", type: "submit") %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

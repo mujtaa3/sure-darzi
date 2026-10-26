@@ -48,6 +48,31 @@ class MarziWidget < ApplicationRecord
     granted_capabilities.filter_map { |name| Marzi::Capability.find(name) }
   end
 
+  def generate_later
+    update!(status: :generating, error: nil)
+    GenerateMarziWidgetJob.perform_later(self)
+  end
+
+  # Asks Claude for the widget. The result waits for the user's approval; a
+  # failure is kept as a message for the user and never retried on its own,
+  # since each attempt is a paid model call.
+  def generate!(generator: Marzi::Generator.new)
+    return unless MarziWidget.generating.exists?(id) # discarded while it waited
+
+    reload
+    reply, result = generator.write("widget-author", self)
+    update!(
+      status: :awaiting_approval, title: reply.title, html: reply.html,
+      requested_capabilities: reply.capabilities, libs: reply.libs, granted_capabilities: [],
+      served_model: result.served_model, fallback_used: result.fallback_used, usage: result.usage
+    )
+  rescue Marzi::Generator::Error => e
+    update!(status: :failed, error: e.message)
+  rescue StandardError => e
+    Rails.error.report(e, context: { marzi_widget_id: id })
+    update!(status: :failed, error: I18n.t("marzi.generator.unexpected"))
+  end
+
   # The user's answer to the approval step. Only names the widget asked for can be
   # granted; anything else is dropped, never added.
   def approve!(names)

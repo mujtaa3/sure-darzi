@@ -3,6 +3,8 @@ require "application_system_test_case"
 # Runs a hand-written widget through marzi in the browser. It needs the marzi
 # package in the import map.
 class MarziWidgetsTest < ApplicationSystemTestCase
+  include ActiveJob::TestHelper
+
   WIDGET_HTML = <<~HTML.freeze
     <p id="value">...</p>
     <p id="runs"></p>
@@ -165,6 +167,46 @@ class MarziWidgetsTest < ApplicationSystemTestCase
       assert_equal "function", page.evaluate_script("typeof Chart")
       assert_operator page.evaluate_script("document.getElementById('c').width"), :>, 0
     end
+  end
+
+  test "a widget is requested, written, approved and run" do
+    Marzi::Generator.stubs(:available?).returns(true)
+    Marzi::Prompt.stubs(:dir).returns(Rails.root.join("test/fixtures/files/marzi_prompts"))
+    User.any_instance.stubs(:ai_enabled?).returns(true)
+    reply = <<~TEXT
+      <title>Top merchants</title>
+      <capabilities>transactions.list</capabilities>
+      <libs></libs>
+      <widget>
+      <p id="count">...</p>
+      <script>
+        marzi.call("transactions.list", { per_page: 100 }).then(function (r) {
+          document.getElementById("count").textContent = "rows " + r.transactions.length;
+        });
+      </script>
+      </widget>
+    TEXT
+    Marzi::Generator.any_instance.stubs(:complete).returns(
+      Marzi::Generator::Result.new(text: reply, stop_reason: "end_turn", served_model: "claude-opus-5-5", fallback_used: false, usage: {})
+    )
+    sign_in @user
+
+    click_on I18n.t("marzi.widgets.add"), match: :first
+    click_on I18n.t("marzi.widgets.new.examples.merchants.label")
+    assert_field "marzi_widget[prompt]", with: I18n.t("marzi.widgets.new.examples.merchants.request")
+    click_on I18n.t("marzi.widgets.new.submit")
+    assert_text I18n.t("marzi.widgets.status.generating")
+
+    perform_enqueued_jobs
+
+    assert_text "Top merchants"
+    assert_checked_field "capability_transactions"
+    click_on I18n.t("marzi.widgets.approval.approve")
+
+    widget = @user.marzi_widgets.find_by!(title: "Top merchants")
+    assert_selector "section[data-section-key='#{widget.section_key}'] h2", text: "Top merchants"
+    expected = @user.family.transactions.count.clamp(0, 100)
+    within_widget(widget) { assert_text "rows #{expected}" }
   end
 
   private

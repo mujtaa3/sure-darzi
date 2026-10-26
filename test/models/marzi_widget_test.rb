@@ -1,6 +1,8 @@
 require "test_helper"
 
 class MarziWidgetTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @user = users(:family_admin)
     @widget = marzi_widgets(:net_worth)
@@ -88,6 +90,54 @@ class MarziWidgetTest < ActiveSupport::TestCase
     assert widget.errors.of_kind?(:user, :invalid)
   end
 
+  test "generate_later starts generating and queues the job" do
+    widget = marzi_widgets(:awaiting)
+
+    assert_enqueued_with(job: GenerateMarziWidgetJob, args: [ widget ], queue: "ai_low_priority") do
+      widget.generate_later
+    end
+    assert widget.reload.generating?
+  end
+
+  test "a written widget waits for approval with what it asked for and nothing granted" do
+    widget = generating_widget
+    reply = Marzi::Reply.parse("<title>Top merchants</title><capabilities>transactions.list</capabilities><libs>chartjs</libs><widget><p></p></widget>")
+    result = Marzi::Generator::Result.new(text: "", stop_reason: "end_turn", served_model: "claude-opus-5", fallback_used: true, usage: { output_tokens: 5 })
+    generator = mock
+    generator.expects(:write).with("widget-author", widget).returns([ reply, result ])
+
+    widget.generate!(generator: generator)
+
+    widget.reload
+    assert widget.awaiting_approval?
+    assert_equal "Top merchants", widget.title
+    assert_equal [ "transactions.list" ], widget.requested_capabilities
+    assert_equal [], widget.granted_capabilities
+    assert_equal [ "chartjs" ], widget.libs
+    assert widget.fallback_used?
+    assert_equal "claude-opus-5", widget.served_model
+  end
+
+  test "a failed generation keeps the message and does not retry" do
+    widget = generating_widget
+    generator = mock
+    generator.expects(:write).raises(Marzi::Generator::Error, "Claude declined")
+
+    widget.generate!(generator: generator)
+
+    assert widget.reload.failed?
+    assert_equal "Claude declined", widget.error
+  end
+
+  test "a widget discarded while it waited is not generated" do
+    widget = generating_widget
+    widget.destroy!
+    generator = mock
+    generator.expects(:write).never
+
+    widget.generate!(generator: generator)
+  end
+
   test "widgets go with their user" do
     member = users(:family_member)
 
@@ -95,4 +145,9 @@ class MarziWidgetTest < ActiveSupport::TestCase
       member.destroy
     end
   end
+
+  private
+    def generating_widget
+      @user.marzi_widgets.create!(family: @user.family, prompt: "Top merchants", status: :generating)
+    end
 end

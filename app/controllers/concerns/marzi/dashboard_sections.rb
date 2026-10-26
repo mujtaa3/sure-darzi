@@ -7,7 +7,21 @@ module Marzi::DashboardSections
   SECTION_LAYOUT = { col_span: "full", grow: true, min_height: 208, width_toggle: true }.freeze
   KEY_PREFIX = "marzi_".freeze
 
+  included do
+    before_action :set_marzi_pending_widgets, only: :dashboard
+    helper_method :marzi_generation_available?
+  end
+
   private
+    # Widgets on their way to the dashboard, so a closed dialog can be reopened.
+    def set_marzi_pending_widgets
+      @marzi_pending_widgets = Current.user.marzi_widgets.where.not(status: :ready).ordered.to_a
+    end
+
+    def marzi_generation_available?
+      Current.user.ai_enabled? && Marzi::Generator.available?
+    end
+
     def marzi_section_builders
       marzi_dashboard_widgets.to_h do |widget|
         [ widget.section_key, -> { marzi_section(widget) } ]

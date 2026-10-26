@@ -11,6 +11,60 @@ en:
       cash_flow: "Income and spending totals for a month or a date range, by category or merchant."
       balance_sheet: "Your household's net worth, total assets and total liabilities."
     widgets:
+      add: "Add widget"
+      new:
+        title: "Add a widget"
+        subtitle: "Describe what you want to see. Claude writes the widget, and you approve what it may read."
+        prompt_label: "What should the widget show?"
+        prompt_placeholder: "For example: my spending on groceries each week this year"
+        examples_label: "Or start from an example:"
+        examples:
+          net_worth:
+            label: "Net worth trend"
+            request: "Show my net worth over the last 12 months as a line chart."
+          spending:
+            label: "Spending by category"
+            request: "Compare my spending by category this month with last month."
+          recurring:
+            label: "Recurring charges"
+            request: "List my recurring charges with their monthly cost, and the total per month."
+          merchants:
+            label: "Top merchants"
+            request: "Show the 10 merchants I spent the most at in the last 30 days."
+        privacy_note: "Your request and a description of the data this app offers are sent to Anthropic. Your financial data is not: the widget reads it in your browser, after you approve."
+        cancel: "Cancel"
+        submit: "Write widget"
+        unavailable: "Widgets need AI to be on for your account and an Anthropic key."
+      show:
+        title: "New widget"
+      status:
+        request: "Your request"
+        generating: "Claude is writing your widget."
+        generating_note: "This can take a few minutes. You can close this dialog and come back from the dashboard."
+        failed: "The widget could not be written"
+        retry: "Try again"
+        discard: "Discard"
+        ready: "This widget is on your dashboard."
+      approval:
+        title_label: "Widget"
+        reads_label: "What it may read"
+        reads_help: "Clear any box to refuse that data. The widget shows an error where it needs it."
+        reads_nothing: "It reads no data."
+        libraries: "It uses %{names}, provided by this app."
+        sandbox_note: "Claude wrote this widget's code. It runs in a sandbox: it cannot reach the internet, this page or anything you do not allow here, and it cannot change your data."
+        show_code: "Show the code"
+        written_by: "Written by %{model}."
+        fallback_note: "Claude Opus 5.5 declined part of the request, so another Claude model finished it."
+        approve: "Add to dashboard"
+      approve:
+        added: "%{title} is on your dashboard."
+      pending:
+        title: "Widgets in progress"
+        review: "Review"
+        status:
+          generating: "Claude is writing it"
+          awaiting_approval: "Waiting for your approval"
+          failed: "Could not be written"
       slot:
         never_started: "This widget did not start."
         script_error: "This widget stopped with an error:"
@@ -24,3 +78,26 @@ en:
         delete_confirm_title: "Delete %{title}?"
         delete_confirm_body: "The widget, its saved settings and its place on the dashboard are removed. This cannot be undone."
         deleted: "Widget deleted."
+    capability_names:
+      transactions: "Transactions"
+      accounts: "Accounts"
+      balances: "Balance history"
+      categories: "Categories"
+      budgets: "Budgets"
+      recurring_transactions: "Recurring transactions"
+      cash_flow: "Cash flow"
+      balance_sheet: "Net worth"
+    reply:
+      no_widget: "The reply had no widget in it."
+      no_title: "The reply had no title."
+      empty_widget: "The widget in the reply was empty."
+      unknown_capabilities: "The widget asked for %{names}, which this app does not offer."
+      unknown_libraries: "The widget asked for the library %{names}, which this app does not provide."
+      forbidden_text: "The widget uses %{words}, which is not allowed."
+      too_long: "The widget is too large."
+    generator:
+      refused: "Claude declined to write this widget. Try a different request."
+      too_long: "The reply was cut off before the widget was complete. Try a smaller request."
+      incomplete: "The reply ended before it was complete. Try again."
+      api_error: "The request to Claude failed (%{reason}). Try again later."
+      unexpected: "Something went wrong while the widget was written. Try again."

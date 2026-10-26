@@ -1,0 +1,15 @@
+<%# locals: (widgets:) %>
+<%= render DS::Card.new(class: "mb-6 gap-3") do %>
+  <h2 class="text-base font-medium text-primary"><%= t("marzi.widgets.pending.title") %></h2>
+  <ul class="divide-y divide-primary">
+    <% widgets.each do |widget| %>
+      <li class="flex items-center justify-between gap-3 py-2">
+        <div class="min-w-0">
+          <p class="text-sm text-primary truncate"><%= widget.title.presence || widget.prompt %></p>
+          <p class="text-xs text-secondary"><%= t("marzi.widgets.pending.status.#{widget.status}") %></p>
+        </div>
+        <%= render DS::Link.new(variant: "outline", size: "sm", text: t("marzi.widgets.pending.review"), href: marzi_widget_path(widget), frame: :modal) %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

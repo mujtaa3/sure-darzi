@@ -10,6 +10,36 @@
     </div>
 
     <div class="flex items-center gap-2">
+      <% if accessible_accounts.any? && marzi_generation_available? %>
+        <%= render DS::Link.new(
+          variant: "outline",
+          icon: "sparkles",
+          text: t("marzi.widgets.add"),
+          href: new_marzi_widget_path,
+          frame: :modal,
+          class: "hidden 2xl:inline-flex"
+        ) %>
+
+        <%= render DS::Link.new(
+          variant: "outline",
+          icon: "sparkles",
+          href: new_marzi_widget_path,
+          frame: :modal,
+          aria: { label: t("marzi.widgets.add") },
+          title: t("marzi.widgets.add"),
+          class: "hidden lg:inline-flex 2xl:hidden"
+        ) %>
+
+        <%= render DS::Link.new(
+          variant: "icon",
+          icon: "sparkles",
+          href: new_marzi_widget_path,
+          frame: :modal,
+          aria: { label: t("marzi.widgets.add") },
+          class: "rounded-full lg:hidden"
+        ) %>
+      <% end %>
+
       <% if accessible_accounts.any? %>
         <% if @customizing_dashboard %>
           <%= render DS::Link.new(
@@ -90,6 +120,10 @@
         </div>
       <% end %>
     <% end %>
+  <% end %>
+
+  <% if @marzi_pending_widgets.present? %>
+    <%= render "marzi/widgets/pending", widgets: @marzi_pending_widgets %>
   <% end %>
 
   <% if accessible_accounts.any? && @dashboard_sections.empty? && !@customizing_dashboard %>

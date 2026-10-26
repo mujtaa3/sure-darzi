@@ -1,0 +1,31 @@
+<%# locals: (widget:) %>
+<%# The polling controller refreshes this frame while the widget is generating and
+    stops once a response renders it without its polling attributes. %>
+<%= turbo_frame_tag "marzi_widget_status", data: (widget.generating? ? { controller: "polling", polling_url_value: marzi_widget_path(widget), polling_interval_value: 3000 } : {}) do %>
+  <div class="space-y-4">
+    <div class="bg-container-inset rounded-lg p-3 space-y-1">
+      <p class="text-xs text-secondary"><%= t("marzi.widgets.status.request") %></p>
+      <p class="text-sm text-primary whitespace-pre-line"><%= widget.prompt %></p>
+    </div>
+
+    <% if widget.generating? %>
+      <div class="flex items-start gap-3" role="status">
+        <%= icon("loader-circle", class: "shrink-0 text-secondary animate-spin") %>
+        <div class="space-y-1">
+          <p class="text-sm font-medium text-primary"><%= t("marzi.widgets.status.generating") %></p>
+          <p class="text-sm text-secondary"><%= t("marzi.widgets.status.generating_note") %></p>
+        </div>
+      </div>
+    <% elsif widget.failed? %>
+      <%= render DS::Alert.new(title: t("marzi.widgets.status.failed"), message: widget.error, variant: :error) %>
+      <div class="flex justify-end gap-2">
+        <%= render DS::Button.new(text: t("marzi.widgets.status.discard"), variant: :ghost, href: marzi_widget_path(widget), method: :delete, data: { turbo_frame: "_top" }) %>
+        <%= render DS::Button.new(text: t("marzi.widgets.status.retry"), icon: "refresh-cw", href: retry_marzi_widget_path(widget), method: :post) %>
+      </div>
+    <% elsif widget.awaiting_approval? %>
+      <%= render "marzi/widgets/approval", widget: widget %>
+    <% else %>
+      <p class="text-sm text-secondary"><%= t("marzi.widgets.status.ready") %></p>
+    <% end %>
+  </div>
+<% end %>
