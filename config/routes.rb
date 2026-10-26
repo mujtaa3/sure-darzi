@@ -338,6 +338,23 @@ Rails.application.routes.draw do
   patch "dashboard/preferences", to: "pages#update_preferences"
   patch "dashboard/sections/:section_key/hidden", to: "pages#update_section_hidden", as: :dashboard_section_hidden
 
+  # marzi widgets on the dashboard. Capabilities are read-only GETs on Api::V1
+  # endpoints for the signed-in user (see Marzi::CapabilityEndpoint).
+  namespace :marzi do
+    resources :widgets, only: [] do
+      namespace :capabilities do
+        get :transactions, to: "transactions#index"
+        get :accounts, to: "accounts#index"
+        get :balances, to: "balances#index"
+        get :categories, to: "categories#index"
+        get :budgets, to: "budgets#index"
+        get :recurring_transactions, to: "recurring_transactions#index"
+        get :cash_flow, to: "cash_flows#show"
+        get :balance_sheet, to: "balance_sheet#show"
+      end
+    end
+  end
+
   resource :current_session, only: %i[update]
 
   resource :registration, only: %i[new create]

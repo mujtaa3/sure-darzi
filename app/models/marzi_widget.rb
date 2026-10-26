@@ -25,6 +25,7 @@ class MarziWidget < ApplicationRecord
   validates :html, length: { maximum: HTML_LIMIT }
   validate :state_within_limit
   validate :user_in_family
+  validate :capabilities_known
   validate :grants_were_requested
 
   scope :ordered, -> { order(:created_at) }
@@ -56,6 +57,11 @@ class MarziWidget < ApplicationRecord
       return if user.nil? || family_id.nil? || user.family_id == family_id
 
       errors.add(:user, :invalid)
+    end
+
+    def capabilities_known
+      unknown = requested_capabilities - Marzi::Capability.names
+      errors.add(:requested_capabilities, :inclusion) if unknown.any?
     end
 
     def grants_were_requested

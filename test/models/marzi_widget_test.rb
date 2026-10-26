@@ -40,6 +40,13 @@ class MarziWidgetTest < ActiveSupport::TestCase
     assert @widget.errors.of_kind?(:granted_capabilities, :invalid)
   end
 
+  test "only registered capabilities can be requested" do
+    @widget.requested_capabilities += [ "transactions.create" ]
+
+    assert_not @widget.valid?
+    assert @widget.errors.of_kind?(:requested_capabilities, :inclusion)
+  end
+
   test "a ready widget needs html" do
     @widget.html = nil
 

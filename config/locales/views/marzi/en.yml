@@ -1,0 +1,12 @@
+---
+en:
+  marzi:
+    capabilities:
+      transactions: "Your transactions: date, amount, name, account, category, merchant and tags, from the accounts you can see."
+      accounts: "Your accounts: name, type, balance and currency."
+      balances: "The daily balance history of the accounts you can see."
+      categories: "Your household's categories and subcategories."
+      budgets: "Your budgets: period, budgeted, allocated and actual amounts."
+      recurring_transactions: "Recurring transactions: name, amount, frequency, status and next expected date."
+      cash_flow: "Income and spending totals for a month or a date range, by category or merchant."
+      balance_sheet: "Your household's net worth, total assets and total liabilities."
