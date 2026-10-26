@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_20_090001) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_25_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1654,6 +1654,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_20_090001) do
     t.index ["status"], name: "index_lunchflow_items_on_status"
   end
 
+  create_table "marzi_widgets", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.text "error"
+    t.boolean "fallback_used", default: false, null: false
+    t.uuid "family_id", null: false
+    t.string "granted_capabilities", default: [], null: false, array: true
+    t.text "html"
+    t.string "libs", default: [], null: false, array: true
+    t.jsonb "previous"
+    t.text "prompt", null: false
+    t.jsonb "refinements", default: [], null: false
+    t.string "requested_capabilities", default: [], null: false, array: true
+    t.string "served_model"
+    t.text "state"
+    t.string "status", default: "generating", null: false
+    t.string "title"
+    t.datetime "updated_at", null: false
+    t.jsonb "usage", default: {}, null: false
+    t.uuid "user_id", null: false
+    t.index ["family_id"], name: "index_marzi_widgets_on_family_id"
+    t.index ["user_id", "created_at"], name: "index_marzi_widgets_on_user_id_and_created_at"
+    t.check_constraint "state IS NULL OR octet_length(state) <= 64000", name: "chk_marzi_widgets_state_size"
+    t.check_constraint "status::text = ANY (ARRAY['generating'::character varying, 'awaiting_approval'::character varying, 'ready'::character varying, 'failed'::character varying]::text[])", name: "chk_marzi_widgets_status"
+  end
+
   create_table "merchants", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "color"
     t.datetime "created_at", null: false
@@ -3071,6 +3096,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_20_090001) do
   add_foreign_key "llm_usages", "families"
   add_foreign_key "lunchflow_accounts", "lunchflow_items"
   add_foreign_key "lunchflow_items", "families"
+  add_foreign_key "marzi_widgets", "families"
+  add_foreign_key "marzi_widgets", "users"
   add_foreign_key "merchants", "families"
   add_foreign_key "mercury_accounts", "mercury_items"
   add_foreign_key "mercury_items", "families"

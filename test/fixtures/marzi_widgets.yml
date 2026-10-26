@@ -1,0 +1,32 @@
+net_worth:
+  family: dylan_family
+  user: family_admin
+  status: ready
+  prompt: Net worth trend over the last 12 months
+  title: Net worth trend
+  html: <div id="chart">Net worth</div>
+  requested_capabilities: [balanceSheet.get, balances.list]
+  granted_capabilities: [balanceSheet.get]
+  libs: [chartjs]
+
+awaiting:
+  family: dylan_family
+  user: family_admin
+  status: awaiting_approval
+  prompt: Top 10 merchants in the last 30 days
+  title: Top merchants
+  html: <ol id="merchants"></ol>
+  requested_capabilities: [transactions.list]
+  granted_capabilities: []
+  libs: []
+
+member_widget:
+  family: dylan_family
+  user: family_member
+  status: ready
+  prompt: Recurring charges per month
+  title: Recurring charges
+  html: <ul id="recurring"></ul>
+  requested_capabilities: [recurringTransactions.list]
+  granted_capabilities: [recurringTransactions.list]
+  libs: []
