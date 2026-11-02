@@ -41,6 +41,31 @@ class MarziWidgetsTest < ApplicationSystemTestCase
     wait_until { @widget.reload.state == '{"runs":1}' }
   end
 
+  test "a widget saved under the old runtime name runs after the migration, and so does its undo version" do
+    require Rails.root.join("db/migrate/20261101120000_rename_widget_runtime_to_darzi")
+    undo_version = '<p id="v">undo version</p><script>marzi.loadState().then(function (s) { document.getElementById("v").textContent += " state " + (s && s.runs); });</script>'
+    @widget.update_columns(
+      html: WIDGET_HTML.gsub("darzi.", "marzi."),
+      previous: { "title" => @widget.title, "html" => undo_version, "requested_capabilities" => [], "granted_capabilities" => [], "libs" => [], "served_model" => nil, "fallback_used" => false }
+    )
+
+    ActiveRecord::Migration.suppress_messages { RenameWidgetRuntimeToDarzi.new.up }
+    assert_equal WIDGET_HTML, @widget.reload.html
+
+    sign_in @user
+    within_widget do
+      assert_text @net_worth
+      assert_text "runs 1"
+    end
+    wait_until { @widget.reload.state == '{"runs":1}' }
+
+    open_widget_menu(@widget)
+    click_on I18n.t("marzi.widgets.section.undo")
+    assert_text I18n.t("marzi.widgets.undo.done", title: @widget.title)
+
+    within_widget(@widget.reload) { assert_text "undo version state 1" }
+  end
+
   test "a widget moved with the keyboard reconnects and keeps its state" do
     sign_in @user
     within_widget { assert_text "runs 1" }

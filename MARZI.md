@@ -19,7 +19,8 @@ the `marzi_widgets` table, routes, i18n keys, partials and file names.
 2. Export `ANTHROPIC_API_KEY` (or set `ANTHROPIC_ACCESS_TOKEN`, or the key in
    Settings > Self-hosting). Sure's assistant uses the same key.
 3. Turn on AI for your user.
-4. Run the migration once: `bin/rails db:migrate`.
+4. Back up the database, then run the migrations once: `bin/rails db:migrate`.
+   See "Saved widgets".
 5. Start Sure. Generation runs in the AI capsule of Sidekiq, on
    `ai_low_priority`. The capsule has one thread by default, so a chat reply
    can wait up to a minute behind a generation. To prevent that, set
@@ -162,11 +163,27 @@ To change the version: pin it again, copy the three templates, repeat the checks
 run the tests below, and change these records. `test/models/marzi/runtime_package_test.rb`
 fails until the checksums here match the files.
 
+## Saved widgets
+
+A frame has no `marzi` object now, so a saved widget that calls `marzi.call`
+fails with a ReferenceError. `db/migrate/20261101120000_rename_widget_runtime_to_darzi.rb`
+rewrites saved code: `html`, the `html` of the undo version in `previous`, and the
+`html` of an open change in `refinements`. It leaves all other columns and keys
+alone, and it does not change `updated_at`.
+
+It changes the runtime's names only, and not a CSS class, an element id, a key of
+saved state or visible text that uses the same word. It prints the id of each
+widget that still has the word, with a count, and it never prints code. Read those
+widgets by hand. A name that the code builds while it runs (`"mar" + "zi"`) is out
+of its reach. `bin/rails db:rollback` reverses it, also for widgets written after
+it ran, and it must go with a return to the old runtime.
+
 ## Tests
 
 ```sh
 bin/rails test test/models/marzi test/models/marzi_widget_test.rb \
-  test/controllers/marzi test/helpers/marzi_helper_test.rb
+  test/controllers/marzi test/helpers/marzi_helper_test.rb \
+  test/migrations/rename_widget_runtime_to_darzi_migration_test.rb
 DISABLE_PARALLELIZATION=true bin/rails test \
   test/system/marzi_widgets_test.rb test/system/marzi_containment_test.rb
 ```
