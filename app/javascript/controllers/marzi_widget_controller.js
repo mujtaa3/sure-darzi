@@ -3,12 +3,12 @@ import { Controller } from "@hotwired/stimulus";
 // Connects to data-controller="marzi-widget"
 //
 // Runs one approved marzi widget in its dashboard section. A model wrote the
-// widget's HTML, so it runs only inside marzi's sandboxed frame. It reaches data
-// only through `marzi.call`, which this controller answers by fetching the
+// widget's HTML, so it runs only inside darzi's sandboxed frame. It reaches data
+// only through `darzi.call`, which this controller answers by fetching the
 // widget's own capability routes; the server checks each grant again.
 //
 // Each widget gets its own runtime that registers only its granted
-// capabilities, because in marzi 0.1.0 every registered capability is callable
+// capabilities, because in darzi 0.1.0 every registered capability is callable
 // by every widget of that runtime.
 
 // Sure's tokens, read from the page and given to every widget as CSS variables.
@@ -161,7 +161,7 @@ export default class extends Controller {
     this.removeStaleSlots();
     this.observeTheme();
     // A drag moves the section, so Stimulus disconnects and reconnects it at
-    // once. The widget is still live then; marzi reconnects the moved frame.
+    // once. The widget is still live then; darzi reconnects the moved frame.
     if (!this.widget) this.start();
   }
 
@@ -184,14 +184,14 @@ export default class extends Controller {
     const generation = ++this.generation;
     this.clearFault();
     try {
-      const [marzi, libraries] = await Promise.all([
-        import("marzi"),
+      const [darzi, libraries] = await Promise.all([
+        import("@darzi/core"),
         this.loadLibraries(),
       ]);
       if (generation !== this.generation || !this.element.isConnected) return;
 
       this.frameTarget.replaceChildren();
-      const runtime = marzi.createRuntime({
+      const runtime = darzi.createRuntime({
         capabilities: this.buildCapabilities(),
         libraries,
         store: this.buildStore(),

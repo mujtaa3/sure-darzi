@@ -1,4 +1,4 @@
-# A script error the browser reported for a widget, in the form marzi's repair
+# A script error the browser reported for a widget, in the form darzi's repair
 # prompt expects. The widget wrote the message, and browsers copy data into
 # error messages, so it is cleaned and clamped, and the user sees it before it
 # is sent.

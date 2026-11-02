@@ -1,4 +1,4 @@
-# What a widget saved with marzi.saveState, for its own user only. The runtime
+# What a widget saved with darzi.saveState, for its own user only. The runtime
 # hands the host an opaque JSON string; it is stored as text and given back as is.
 class Marzi::WidgetStatesController < ApplicationController
   before_action :set_widget

@@ -25,7 +25,7 @@ class Marzi::GeneratorTest < ActiveSupport::TestCase
         body["output_config"] == { "effort" => "high" } && body["fallbacks"] == "default" &&
         !body.key?("thinking") && !body.key?("betas") &&
         request.headers["Anthropic-Beta"] == "server-side-fallback-2026-07-01" &&
-        body.dig("messages", 0, "content").include?("Request: #{@widget.prompt}")
+        body.dig("messages", 0, "content").include?("## The request\n\n#{@widget.prompt}")
     }.to_return(sse(text_blocks(REPLY)))
 
     reply, result = @generator.write("widget-author", @widget)

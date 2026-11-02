@@ -3,7 +3,7 @@
 # by anything the model wrote about them.
 module Marzi
   class Reply
-    # marzi's DEFAULT_FORBIDDEN_TEXT: the runtime refuses to render a widget that
+    # darzi's DEFAULT_FORBIDDEN_TEXT: the runtime refuses to render a widget that
     # contains any of these, so the reply is refused here first.
     FORBIDDEN_TEXT = %w[RTCPeerConnection RTCDataChannel RTCSessionDescription RTCIceCandidate].freeze
     TITLE_LIMIT = 80

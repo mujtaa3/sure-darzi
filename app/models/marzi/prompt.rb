@@ -1,6 +1,6 @@
-# marzi's prompt templates, filled for one request. Each template starts with a
+# darzi's prompt templates, filled for one request. Each template starts with a
 # header for the host's developers; the prompt is the text after the first
-# "---" line. Locally the templates come from the marzi checkout
+# "---" line. Locally the templates come from a darzi checkout
 # (config.x.marzi.prompts_dir); otherwise from vendor/marzi/prompts.
 module Marzi
   class Prompt

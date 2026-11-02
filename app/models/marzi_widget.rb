@@ -1,5 +1,5 @@
-# A dashboard widget that Claude wrote through marzi for one user, who approved
-# what it may read. Its HTML runs inside marzi's sandboxed frame in the browser.
+# A dashboard widget that Claude wrote through darzi for one user, who approved
+# what it may read. Its HTML runs inside darzi's sandboxed frame in the browser.
 # The widget never sees a row unless the host fetches it through a capability the
 # user granted, and the server checks every such call (Marzi::CapabilityEndpoint).
 #

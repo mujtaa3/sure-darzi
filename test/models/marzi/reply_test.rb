@@ -37,7 +37,7 @@ class Marzi::ReplyTest < ActiveSupport::TestCase
     assert_raises(Marzi::Reply::Invalid) { Marzi::Reply.parse(reply(libs: "d3")) }
   end
 
-  test "refuses marzi's forbidden text, an empty widget, a missing title or widget" do
+  test "refuses darzi's forbidden text, an empty widget, a missing title or widget" do
     assert_raises(Marzi::Reply::Invalid) { Marzi::Reply.parse(reply(html: "// new RTCPeerConnection()")) }
     assert_raises(Marzi::Reply::Invalid) { Marzi::Reply.parse(reply(html: "  ")) }
     assert_raises(Marzi::Reply::Invalid) { Marzi::Reply.parse(reply(title: "")) }

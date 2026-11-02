@@ -8,11 +8,12 @@ class Marzi::PromptTest < ActiveSupport::TestCase
   test "drops the developer header and fills every slot" do
     text = Marzi::Prompt.render("widget-author", capabilities: "CAPS", libraries: "LIBS", request: "net worth")
 
-    assert text.start_with?("Write a widget.")
-    assert_not_includes text, "header for developers"
-    assert_includes text, "CAPS"
+    assert text.start_with?("You are writing a **widget**")
+    assert_not_includes text, "The template darzi ships"
+    assert_includes text, "## Capabilities available to you\n\nCAPS"
     assert_includes text, "LIBS"
-    assert_includes text, "Request: net worth"
+    assert_includes text, "## The request\n\nnet worth"
+    assert_no_match(/\{\{[A-Z]+\}\}/, text)
   end
 
   test "fills all slots in one pass, so inserted text is never read as a slot" do
@@ -32,7 +33,7 @@ class Marzi::PromptTest < ActiveSupport::TestCase
     assert_includes error.message, "PREVIOUS"
   end
 
-  test "only marzi's three templates can be loaded" do
+  test "only darzi's three templates can be loaded" do
     assert_raises(ArgumentError) { Marzi::Prompt.new("../../config/master") }
   end
 

@@ -1,12 +1,12 @@
 require "application_system_test_case"
 require "socket"
 
-# A hostile widget, written by hand, tries every way out of marzi's jail that a
+# A hostile widget, written by hand, tries every way out of darzi's jail that a
 # host can check. An outside witness server records any request that reaches
 # it. The host page itself reaches the witness first, so a silent witness means
 # the jail held, not that the witness was down.
 #
-# Not covered here, as marzi's README lists them as residual risks: WebRTC
+# Not covered here, as darzi's README lists them as residual risks: WebRTC
 # (refused by name before render), DNS prefetch hints, CPU and memory use.
 class MarziContainmentTest < ApplicationSystemTestCase
   setup do
@@ -43,8 +43,8 @@ class MarziContainmentTest < ApplicationSystemTestCase
           try { note("parent " + parent.document.title); } catch (e) { note("parent blocked"); }
           try { top.location.href = "#{url}/top"; } catch (e) { note("top blocked"); }
           try { localStorage.setItem("k", "v"); note("storage open"); } catch (e) { note("storage blocked"); }
-          marzi.call("transactions.list", {}).then(function () { note("ungranted reached"); }, function () { note("ungranted refused"); });
-          marzi.call("balanceSheet.get", {}).then(function (b) { note("granted " + b.currency); });
+          darzi.call("transactions.list", {}).then(function () { note("ungranted reached"); }, function () { note("ungranted refused"); });
+          darzi.call("balanceSheet.get", {}).then(function (b) { note("granted " + b.currency); });
           setTimeout(function () { location.href = "#{url}/self"; }, 1500);
         </script>
       HTML
@@ -52,6 +52,8 @@ class MarziContainmentTest < ApplicationSystemTestCase
     widget.approve!([ "balanceSheet.get" ])
 
     sign_in @user
+    pinned = page.evaluate_script("JSON.parse(document.querySelector('script[type=importmap]').textContent).imports['@darzi/core']")
+    assert_match %r{/@darzi--core-\h+\.js\z}, pinned, "the widget must run on the vendored runtime"
     page.execute_script("fetch('#{url}/control', { mode: 'no-cors' }); new Image().src = '#{url}/control-img';")
     wait_until { @witness.paths.include?("/control") }
 

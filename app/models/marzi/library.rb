@@ -1,4 +1,4 @@
-# Libraries the host vendors for marzi widgets. marzi puts a library's source
+# Libraries the host vendors for marzi widgets. darzi puts a library's source
 # inline in the widget's frame when the widget declares it; the frame never
 # fetches anything. The text runs inside the jail, with no more authority than
 # the widget itself.

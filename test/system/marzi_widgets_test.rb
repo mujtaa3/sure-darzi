@@ -1,6 +1,6 @@
 require "application_system_test_case"
 
-# Runs a hand-written widget through marzi in the browser. It needs the marzi
+# Runs a hand-written widget through darzi in the browser. It needs the darzi
 # package in the import map.
 class MarziWidgetsTest < ApplicationSystemTestCase
   include ActiveJob::TestHelper
@@ -9,13 +9,13 @@ class MarziWidgetsTest < ApplicationSystemTestCase
     <p id="value">...</p>
     <p id="runs"></p>
     <script>
-      marzi.call("balanceSheet.get", {}).then(function (b) {
+      darzi.call("balanceSheet.get", {}).then(function (b) {
         document.getElementById("value").textContent = b.net_worth.formatted;
       });
-      marzi.loadState().then(function (saved) {
+      darzi.loadState().then(function (saved) {
         var runs = ((saved && saved.runs) || 0) + 1;
         document.getElementById("runs").textContent = "runs " + runs;
-        marzi.saveState({ runs: runs });
+        darzi.saveState({ runs: runs });
       });
     </script>
   HTML
@@ -162,7 +162,7 @@ class MarziWidgetsTest < ApplicationSystemTestCase
         <canvas id="c"></canvas>
         <p id="done"></p>
         <script>
-          marzi.call("balanceSheet.get", {}).then(function (b) {
+          darzi.call("balanceSheet.get", {}).then(function (b) {
             var c = new Chart(document.getElementById("c"), {
               type: "bar",
               data: { labels: ["Assets", "Liabilities"], datasets: [{
@@ -196,7 +196,7 @@ class MarziWidgetsTest < ApplicationSystemTestCase
       <widget>
       <p id="count">...</p>
       <script>
-        marzi.call("transactions.list", { per_page: 100 }).then(function (r) {
+        darzi.call("transactions.list", { per_page: 100 }).then(function (r) {
           document.getElementById("count").textContent = "rows " + r.transactions.length;
         });
       </script>
@@ -230,7 +230,7 @@ class MarziWidgetsTest < ApplicationSystemTestCase
     @widget.update!(html: <<~HTML)
       <p id="s">...</p>
       <script>
-        marzi.call("transactions.list", {}).catch(function () {
+        darzi.call("transactions.list", {}).catch(function () {
           document.getElementById("s").textContent = "refused";
           setTimeout(function () { throw new Error("boom after refusal"); }, 0);
         });
@@ -274,7 +274,7 @@ class MarziWidgetsTest < ApplicationSystemTestCase
   end
 
   test "a widget is changed through approval, and undo brings the old version back" do
-    stub_generation(reply_html: '<p id="v">version two</p><script>marzi.loadState().then(function (s) { document.getElementById("v").textContent += " state " + (s && s.runs); });</script>')
+    stub_generation(reply_html: '<p id="v">version two</p><script>darzi.loadState().then(function (s) { document.getElementById("v").textContent += " state " + (s && s.runs); });</script>')
     sign_in @user
     within_widget { assert_text "runs 1" }
 
@@ -322,7 +322,7 @@ class MarziWidgetsTest < ApplicationSystemTestCase
       section.find("[data-testid='marzi-widget-menu'] button[aria-haspopup='menu']").click
     end
 
-    # marzi renders a warden frame that holds the widget's own frame.
+    # darzi renders a warden frame that holds the widget's own frame.
     def within_widget(widget = @widget, &block)
       warden = find("##{widget.slot_dom_id} iframe")
       within_frame(warden) do

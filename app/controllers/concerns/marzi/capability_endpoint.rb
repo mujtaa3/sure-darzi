@@ -1,6 +1,6 @@
 # Serves one Api::V1 read endpoint to the signed-in browser, for one marzi widget.
 #
-# The host page makes these requests after marzi's runtime has accepted a call
+# The host page makes these requests after darzi's runtime has accepted a call
 # from the widget's frame. The checks here do not trust the page: the widget must
 # belong to the signed-in user, be approved, and hold a grant for this capability,
 # and only the capability's own parameters are accepted. Only GET routes exist.

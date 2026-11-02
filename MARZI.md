@@ -4,16 +4,18 @@ This fork adds marzi widgets to Home > Dashboard.
 You describe a widget. Claude writes it. You approve what it may read. The
 widget becomes a dashboard section beside Sure's own sections.
 
-A widget runs in marzi's sandboxed frame. It has no network, no storage and no
+A widget runs in darzi's sandboxed frame. It has no network, no storage and no
 access to the page. It reads data only through capabilities: read-only calls
 that this app serves and checks on every call.
 
+The runtime was called marzi until 2026-11-01. It is now the npm package
+`@darzi/core`. A widget's code uses the `darzi` object, and the channel methods
+start with `darzi/`. The Rails names keep the old name: the `Marzi::` classes,
+the `marzi_widgets` table, routes, i18n keys, partials and file names.
+
 ## Run it
 
-1. Connect the marzi package. Until marzi is published, paisa's
-   `host/marzi-local.sh on` bundles a local marzi checkout and pins it. It
-   changes no tracked file. Later, `bin/importmap pin marzi@<version>` replaces
-   it, with the prompt templates in `vendor/marzi/prompts`.
+1. The package is in the repo: see "The vendored package".
 2. Export `ANTHROPIC_API_KEY` (or set `ANTHROPIC_ACCESS_TOKEN`, or the key in
    Settings > Self-hosting). Sure's assistant uses the same key.
 3. Turn on AI for your user.
@@ -70,8 +72,8 @@ API controllers, views and rswag specs are unchanged.
 
 Every call is checked twice:
 
-1. **In the browser.** Each widget gets its own marzi runtime. It registers
-   only that widget's granted capabilities, because in marzi 0.1.0 every
+1. **In the browser.** Each widget gets its own darzi runtime. It registers
+   only that widget's granted capabilities, because in darzi 0.1.0 every
    registered capability is callable by every widget of a runtime. Arguments
    outside the allowlist are refused before the request.
 2. **On the server.** `Marzi::CapabilityEndpoint` runs before any other
@@ -106,7 +108,7 @@ model and any fallback are shown at approval and stored with the widget.
 
 ## Residual risks
 
-From marzi's README. The security log lists them too.
+From darzi's README. The security log lists them too.
 
 - A widget can open a WebRTC connection to a server it chooses. Browsers
   ignore the setting that should block it. Widgets that name the WebRTC API
@@ -117,7 +119,7 @@ From marzi's README. The security log lists them too.
 
 ## Design notes
 
-- **No CSP on Sure's pages.** marzi's frames are `srcdoc` frames, so a page
+- **No CSP on Sure's pages.** darzi's frames are `srcdoc` frames, so a page
   CSP would apply to them. A strict CSP would stop every widget.
 - **The slot is Turbo-permanent**, so a morph refresh after a sync keeps the
   live frame. Its id names the widget version, so a new version renders.
@@ -125,8 +127,40 @@ From marzi's README. The security log lists them too.
   renders instead of morphing. A morph never removes a permanent element, so a
   new slot removes an older slot of the same widget.
 - **Full screen pins the section in place.** Moving an iframe reloads it, so
-  no `<dialog>` is used. A drag still moves the frame, and marzi reconnects it.
+  no `<dialog>` is used. A drag still moves the frame, and darzi reconnects it.
 - **Generation never retries on its own.** Each attempt is a paid model call.
+
+## The vendored package
+
+npm's `@darzi/core` is many ES modules and has no single-file build, and this
+app has no bundler. So `bin/importmap pin @darzi/core@0.1.0` downloads jspm's
+single-file build. That file is jspm's rebuild, not npm's bytes.
+
+- **Source:** `https://ga.jspm.io/npm:@darzi/core@0.1.0/dist/index.js`,
+  downloaded on 2026-11-01. jspm builds it from npm's tarball
+  (`sha512-bK1YBYHhZMZv/6icAonble9UoKwTypVZzPE+29lKGRMN7j5GkFpGIzxeLmPLkTRdmc8VWpupbqNSTZLc836FxA==`).
+- **As served:** 24,255 bytes, SHA-256
+  `a6b9e2fee1e623e7a0cafedd80adb48c3d298d21686f3ab034a2855341cfdcdb`.
+- **As vendored:** `vendor/javascript/@darzi--core.js`, 24,315 bytes, SHA-256
+  `27f8d3eb58babf98611c33e411d6d87f2e0b29749c096f4c13a9c11975bb6856`.
+  `bin/importmap` adds a first line that names the source, and removes the last
+  line, the source-map comment.
+- **Checked on 2026-11-01:** it has no import and no URL. In Chrome 156, npm's
+  `dist/index.js` and this file gave the same exports, the same audit events and
+  the same frame document, byte for byte. The containment test runs on this file.
+- **Pin:** `preload: false` keeps the runtime off pages with no widget. The
+  controller imports it on demand.
+
+`vendor/marzi/prompts/` holds the `prompts/` of npm's tarball, byte for byte. The
+copies in `test/fixtures/files/marzi_prompts/` are the same bytes.
+
+- `widget-author.md`: `61329be9fb86bf4ed529e43569ff6bb9c310bf7a46e35ebb8ee27e6bc864169c`
+- `widget-refine.md`: `da2eb922343d145977a3d211863a927de026410abd179561229bc6f4cb4fd897`
+- `widget-repair.md`: `6419fc78ec3040bef40ff9648cae3801a50d2462e35235aa56216abfd4a79453`
+
+To change the version: pin it again, copy the three templates, repeat the checks,
+run the tests below, and change these records. `test/models/marzi/runtime_package_test.rb`
+fails until the checksums here match the files.
 
 ## Tests
 
@@ -139,7 +173,7 @@ DISABLE_PARALLELIZATION=true bin/rails test \
 
 No test calls the model. Generator tests replay recorded-shape SSE streams,
 with thinking, a mid-stream fallback, a refusal and a cut-off reply. System
-tests need the marzi package in the import map.
+tests run on the vendored package.
 
 `test/system/marzi_containment_test.rb` runs a hostile widget against an
 outside witness server, with the host page as a positive control.
@@ -154,9 +188,10 @@ Most of the change is new files. The upstream files it edits:
   `dashboard_section_title`.
 - `app/models/user.rb`: `has_many :marzi_widgets` and
   `forget_dashboard_section`.
+- `config/importmap.rb`: the pin of `@darzi/core`.
 - `config/routes.rb`: the `marzi` namespace.
 - `db/schema.rb`: the `marzi_widgets` table.
 - `test/controllers/pages_controller_test.rb`: one test now hides widget
   sections too.
 
-To see the full list: `git diff --stat 6f670eb..marzi-wip`.
+To see the full list: `git diff --stat 6f670eb..HEAD`.
