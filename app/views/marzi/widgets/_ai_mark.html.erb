@@ -1,0 +1,11 @@
+<%# locals: (busy: false) %>
+<%# The mark beside a darzi widget's title: Claude wrote this widget. CSS only.
+    It turns faster while Claude writes or changes the widget, and it is still
+    when the user asks for less motion. %>
+<%= tag.span class: [ "marzi-ai-mark", ("marzi-ai-mark--busy" if busy) ],
+             role: "img",
+             aria: { label: t("marzi.widgets.section.ai_mark") },
+             title: t("marzi.widgets.section.ai_mark") do %>
+  <span class="marzi-ai-mark__orbit" aria-hidden="true"></span>
+  <%= icon "sparkle", size: "xs", color: "current", class: "marzi-ai-mark__spark", aria: { hidden: true } %>
+<% end %>

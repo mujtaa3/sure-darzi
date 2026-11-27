@@ -185,6 +185,9 @@
               aria-expanded="<%= !Current.user.dashboard_section_collapsed?(section[:key]) %>">
               <%= icon("chevron-down", size: "sm", class: "transition-transform", data: { dashboard_section_target: "chevron" }) %>
             </button>
+            <% if section[:marzi_widget] %>
+              <%= render "marzi/widgets/ai_mark", busy: section[:marzi_widget].pending_change&.dig("status") == "generating" %>
+            <% end %>
             <h2 class="text-base font-medium">
               <%= dashboard_section_title(section) %>
             </h2>

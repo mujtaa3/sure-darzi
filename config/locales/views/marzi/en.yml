@@ -92,6 +92,7 @@ en:
         repair: "Repair…"
       section:
         untitled: "Untitled widget"
+        ai_mark: "Written by Claude"
         open: "Open over the dashboard"
         refine: "Change…"
         review_change: "Review the new version"

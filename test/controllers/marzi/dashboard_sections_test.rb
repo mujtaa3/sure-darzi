@@ -18,6 +18,22 @@ class Marzi::DashboardSectionsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a widget section carries the AI mark and Sure's own sections do not" do
+    get root_path
+
+    assert_select "section[data-section-key='#{@key}'] .marzi-ai-mark[role='img'][aria-label='Written by Claude']", count: 1
+    assert_select "section[data-section-key='#{@key}'] .marzi-ai-mark--busy", count: 0
+    assert_select "section[data-section-key='net_worth_chart'] .marzi-ai-mark", count: 0
+  end
+
+  test "the AI mark turns fast while Claude writes a change" do
+    @widget.request_change!(kind: "refine", request: "Make it blue")
+
+    get root_path
+
+    assert_select "section[data-section-key='#{@key}'] .marzi-ai-mark.marzi-ai-mark--busy", count: 1
+  end
+
   test "widgets that are not approved, and other users' widgets, are not sections" do
     get root_path
 
