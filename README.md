@@ -1,3 +1,10 @@
+> [!NOTE]
+> **This is an unofficial fork of [we-promise/sure](https://github.com/we-promise/sure).**
+> It adds [darzi](https://github.com/mujtaa3/darzi) widgets to the dashboard.
+> You describe a widget, Claude writes it, and it runs in a sandboxed frame that
+> reads only the data you approve. Read [MARZI.md](MARZI.md) to run it.
+> The Sure project and Maybe Finance Inc. do not endorse this fork, and it is not affiliated with them.
+
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/we-promise/sure)
 [![View performance data on Skylight](https://badges.skylight.io/typical/s6PEZSKwcklL.svg)](https://oss.skylight.io/app/applications/s6PEZSKwcklL)
 [![Dosu](https://raw.githubusercontent.com/dosu-ai/assets/main/dosu-badge.svg)](https://app.dosu.dev/a72bdcfd-15f5-4edc-bd85-ea0daa6c3adc/ask)

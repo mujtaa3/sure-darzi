@@ -30,6 +30,21 @@ the `marzi_widgets` table, routes, i18n keys, partials and file names.
 Without a key, the prompt templates or AI for the user, the "Add widget"
 button is hidden. Approved widgets still run.
 
+## Try it with demo data
+
+Sure has a generator for invented data: one household, about 8,000
+transactions. Use it to try the widgets without your own accounts.
+
+1. Do Sure's local setup: see "Local Development Setup" in `README.md`.
+2. Load the demo data: `bin/rails demo_data:default`. This takes about 90
+   seconds.
+3. Export `ANTHROPIC_API_KEY`, then start Sure with `bin/dev`.
+4. Open `http://localhost:3000`. Log in as `user@example.com` with the password
+   `Password1!`.
+5. Turn on AI for that user.
+6. On Home > Dashboard, select **Add widget**. Select an example, or type a
+   request.
+
 ## Use it
 
 - **Add widget** opens a dialog with a request field and four examples. A
@@ -37,6 +52,8 @@ button is hidden. Approved widgets still run.
   progress" on the dashboard reopens it.
 - **Approval** lists each capability the widget asks for, with this app's own
   description, ticked. Clear a box to refuse that data.
+- **The mark** beside a widget's title shows that Claude wrote the widget. It
+  turns faster while Claude writes a change. Sure's own sections have no mark.
 - **Section** controls work as for Sure's sections: drag, keyboard move,
   collapse, height and width, hide and show in Customize.
 - **Open over the dashboard** pins the section over the app. From there,
